@@ -1,0 +1,2399 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>DataPulse — Intelligence Layer for Modern Enterprise</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Fraunces:opsz,wght@9..144,300;9..144,400;9..144,500;9..144,600&family=JetBrains+Mono:wght@300;400;500;600&family=Manrope:wght@300;400;500;600;700&display=swap" rel="stylesheet">
+<style>
+  :root {
+    --bg-0: #07080a;
+    --bg-1: #0c0e12;
+    --bg-2: #11141a;
+    --bg-3: #181c25;
+    --line: rgba(255,255,255,0.06);
+    --line-2: rgba(255,255,255,0.12);
+    --text: #e8ebf0;
+    --text-dim: #8a909c;
+    --text-low: #565b66;
+    --plasma: #00e5d1;     /* primary accent — plasma teal */
+    --amber: #ffb547;      /* secondary accent — molten amber */
+    --rose: #ff6b8b;       /* tertiary — alert rose */
+    --violet: #8b7dff;     /* tertiary — quant violet */
+    --grid: rgba(0,229,209,0.08);
+  }
+
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  html, body { background: var(--bg-0); color: var(--text); font-family: 'Manrope', sans-serif; -webkit-font-smoothing: antialiased; }
+
+  body {
+    background:
+      radial-gradient(ellipse 1200px 600px at 80% -10%, rgba(0,229,209,0.08), transparent 60%),
+      radial-gradient(ellipse 900px 500px at 10% 30%, rgba(255,181,71,0.04), transparent 60%),
+      radial-gradient(ellipse 800px 600px at 50% 110%, rgba(139,125,255,0.05), transparent 60%),
+      var(--bg-0);
+    min-height: 100vh;
+    overflow-x: hidden;
+  }
+
+  /* Grain overlay */
+  body::before {
+    content: '';
+    position: fixed; inset: 0;
+    background-image: url("data:image/svg+xml;utf8,<svg viewBox='0 0 200 200' xmlns='http://www.w3.org/2000/svg'><filter id='n'><feTurbulence type='fractalNoise' baseFrequency='0.9' numOctaves='2' stitchTiles='stitch'/><feColorMatrix values='0 0 0 0 1 0 0 0 0 1 0 0 0 0 1 0 0 0 0.4 0'/></filter><rect width='100%' height='100%' filter='url(%23n)' opacity='0.5'/></svg>");
+    opacity: 0.05;
+    pointer-events: none;
+    z-index: 100;
+    mix-blend-mode: overlay;
+  }
+
+  /* Scanline subtle */
+  body::after {
+    content: '';
+    position: fixed; inset: 0;
+    background: repeating-linear-gradient(0deg, transparent 0, transparent 2px, rgba(255,255,255,0.008) 2px, rgba(255,255,255,0.008) 3px);
+    pointer-events: none;
+    z-index: 99;
+  }
+
+  /* ============ TOP BAR ============ */
+  .topbar {
+    position: sticky; top: 0; z-index: 50;
+    backdrop-filter: blur(20px) saturate(140%);
+    -webkit-backdrop-filter: blur(20px) saturate(140%);
+    background: rgba(7,8,10,0.7);
+    border-bottom: 1px solid var(--line);
+    padding: 14px 32px;
+    display: flex; align-items: center; justify-content: space-between;
+  }
+  .brand { display: flex; align-items: center; gap: 12px; }
+  .logo-mark {
+    width: 28px; height: 28px; position: relative;
+  }
+  .logo-mark svg { width: 100%; height: 100%; }
+  .brand-name {
+    font-family: 'Fraunces', serif;
+    font-weight: 500;
+    font-size: 19px;
+    letter-spacing: -0.02em;
+  }
+  .brand-name em { font-style: italic; color: var(--plasma); font-weight: 400; }
+
+  .nav { display: flex; gap: 4px; align-items: center; }
+  .nav a {
+    color: var(--text-dim); text-decoration: none;
+    font-size: 13px; font-weight: 500;
+    padding: 8px 14px; border-radius: 8px;
+    transition: all 0.2s ease;
+    position: relative;
+  }
+  .nav a:hover { color: var(--text); background: rgba(255,255,255,0.04); }
+  .nav a.active { color: var(--text); }
+  .nav a.active::before {
+    content: ''; position: absolute;
+    bottom: -1px; left: 14px; right: 14px; height: 2px;
+    background: var(--plasma);
+    box-shadow: 0 0 12px var(--plasma);
+  }
+
+  .topbar-right { display: flex; align-items: center; gap: 14px; }
+  .search {
+    background: rgba(255,255,255,0.04);
+    border: 1px solid var(--line);
+    border-radius: 10px;
+    padding: 8px 14px;
+    display: flex; align-items: center; gap: 10px;
+    width: 280px;
+    font-family: 'JetBrains Mono', monospace;
+    font-size: 12px;
+    color: var(--text-dim);
+    transition: border-color 0.2s;
+  }
+  .search:hover { border-color: var(--line-2); }
+  .search kbd {
+    margin-left: auto;
+    padding: 2px 6px;
+    background: rgba(255,255,255,0.06);
+    border: 1px solid var(--line);
+    border-radius: 4px;
+    font-size: 10px;
+    color: var(--text-low);
+  }
+  .icon-btn {
+    width: 36px; height: 36px;
+    border-radius: 10px;
+    background: rgba(255,255,255,0.04);
+    border: 1px solid var(--line);
+    display: flex; align-items: center; justify-content: center;
+    color: var(--text-dim);
+    cursor: pointer;
+    transition: all 0.2s;
+    position: relative;
+  }
+  .icon-btn:hover { color: var(--text); border-color: var(--line-2); }
+  .icon-btn .dot {
+    position: absolute; top: 8px; right: 8px;
+    width: 7px; height: 7px; border-radius: 50%;
+    background: var(--amber);
+    box-shadow: 0 0 8px var(--amber);
+  }
+  .avatar {
+    width: 36px; height: 36px; border-radius: 10px;
+    background: linear-gradient(135deg, var(--plasma), var(--violet));
+    display: flex; align-items: center; justify-content: center;
+    font-family: 'Fraunces', serif;
+    font-weight: 500;
+    color: var(--bg-0);
+    font-size: 14px;
+  }
+
+  /* ============ MAIN LAYOUT ============ */
+  .shell {
+    display: grid;
+    grid-template-columns: 220px 1fr;
+    min-height: calc(100vh - 60px);
+  }
+
+  /* ============ SIDEBAR ============ */
+  .sidebar {
+    border-right: 1px solid var(--line);
+    padding: 28px 18px;
+    background: linear-gradient(180deg, rgba(255,255,255,0.01), transparent);
+  }
+  .sidebar-section { margin-bottom: 28px; }
+  .sidebar-label {
+    font-family: 'JetBrains Mono', monospace;
+    font-size: 10px;
+    text-transform: uppercase;
+    letter-spacing: 0.18em;
+    color: var(--text-low);
+    margin-bottom: 12px;
+    padding-left: 10px;
+  }
+  .sidebar-item {
+    display: flex; align-items: center; gap: 11px;
+    padding: 9px 11px;
+    border-radius: 8px;
+    color: var(--text-dim);
+    font-size: 13px;
+    font-weight: 500;
+    cursor: pointer;
+    transition: all 0.18s;
+    margin-bottom: 2px;
+    position: relative;
+  }
+  .sidebar-item:hover { background: rgba(255,255,255,0.03); color: var(--text); }
+  .sidebar-item.active {
+    background: linear-gradient(90deg, rgba(0,229,209,0.08), transparent);
+    color: var(--text);
+  }
+  .sidebar-item.active::before {
+    content: ''; position: absolute;
+    left: 0; top: 8px; bottom: 8px; width: 2px;
+    background: var(--plasma); border-radius: 2px;
+    box-shadow: 0 0 8px var(--plasma);
+  }
+  .sidebar-item svg { width: 16px; height: 16px; flex-shrink: 0; }
+  .sidebar-item .badge {
+    margin-left: auto;
+    font-family: 'JetBrains Mono', monospace;
+    font-size: 10px;
+    padding: 1px 6px;
+    background: rgba(255,255,255,0.06);
+    border-radius: 5px;
+    color: var(--text-low);
+  }
+  .sidebar-item.active .badge { background: rgba(0,229,209,0.15); color: var(--plasma); }
+
+  .workspace-card {
+    margin-top: 24px;
+    padding: 14px;
+    background: rgba(255,255,255,0.02);
+    border: 1px solid var(--line);
+    border-radius: 12px;
+  }
+  .workspace-card-title {
+    font-family: 'JetBrains Mono', monospace;
+    font-size: 10px;
+    color: var(--text-low);
+    text-transform: uppercase;
+    letter-spacing: 0.12em;
+    margin-bottom: 8px;
+  }
+  .workspace-card-name {
+    font-size: 13px; font-weight: 600;
+    margin-bottom: 6px;
+  }
+  .workspace-card-meta {
+    font-family: 'JetBrains Mono', monospace;
+    font-size: 11px;
+    color: var(--text-dim);
+    display: flex; align-items: center; gap: 6px;
+  }
+  .pulse-dot {
+    width: 6px; height: 6px; border-radius: 50%;
+    background: var(--plasma);
+    animation: pulse 2s ease-in-out infinite;
+  }
+  @keyframes pulse {
+    0%, 100% { box-shadow: 0 0 0 0 rgba(0,229,209,0.6); }
+    50% { box-shadow: 0 0 0 6px rgba(0,229,209,0); }
+  }
+
+  /* ============ MAIN CONTENT ============ */
+  .main {
+    padding: 36px 40px 60px;
+    max-width: 1500px;
+    overflow: hidden;
+  }
+
+  /* === Hero header === */
+  .page-header {
+    display: flex; justify-content: space-between; align-items: flex-end;
+    margin-bottom: 36px;
+    padding-bottom: 28px;
+    border-bottom: 1px solid var(--line);
+    position: relative;
+  }
+  .breadcrumb {
+    font-family: 'JetBrains Mono', monospace;
+    font-size: 11px;
+    color: var(--text-low);
+    margin-bottom: 14px;
+    display: flex; gap: 8px; align-items: center;
+  }
+  .breadcrumb span.sep { color: var(--text-low); opacity: 0.4; }
+  .breadcrumb span.current { color: var(--plasma); }
+
+  .page-title {
+    font-family: 'Fraunces', serif;
+    font-weight: 400;
+    font-size: 44px;
+    letter-spacing: -0.03em;
+    line-height: 1;
+    margin-bottom: 12px;
+  }
+  .page-title em {
+    font-style: italic;
+    color: var(--text-dim);
+    font-weight: 300;
+  }
+  .page-sub {
+    color: var(--text-dim);
+    font-size: 14px;
+    max-width: 560px;
+    line-height: 1.5;
+  }
+
+  .header-actions { display: flex; gap: 10px; align-items: center; }
+  .btn {
+    padding: 10px 16px;
+    border-radius: 9px;
+    font-size: 13px; font-weight: 600;
+    cursor: pointer;
+    border: 1px solid var(--line);
+    background: rgba(255,255,255,0.03);
+    color: var(--text);
+    display: flex; align-items: center; gap: 8px;
+    transition: all 0.2s;
+    font-family: 'Manrope', sans-serif;
+  }
+  .btn:hover { border-color: var(--line-2); background: rgba(255,255,255,0.06); }
+  .btn-primary {
+    background: var(--plasma);
+    color: var(--bg-0);
+    border-color: var(--plasma);
+    box-shadow: 0 0 24px rgba(0,229,209,0.25);
+  }
+  .btn-primary:hover { background: #00f0dc; box-shadow: 0 0 32px rgba(0,229,209,0.4); }
+  .live-badge {
+    display: flex; align-items: center; gap: 7px;
+    font-family: 'JetBrains Mono', monospace;
+    font-size: 11px;
+    color: var(--text-dim);
+    padding: 6px 11px;
+    border-radius: 7px;
+    background: rgba(0,229,209,0.06);
+    border: 1px solid rgba(0,229,209,0.15);
+  }
+  .live-badge .dot {
+    width: 6px; height: 6px; border-radius: 50%;
+    background: var(--plasma);
+    box-shadow: 0 0 8px var(--plasma);
+    animation: pulse 1.5s ease-in-out infinite;
+  }
+
+  /* === KPI ROW === */
+  .kpi-row {
+    display: grid;
+    grid-template-columns: repeat(4, 1fr);
+    gap: 14px;
+    margin-bottom: 22px;
+  }
+  .kpi {
+    position: relative;
+    padding: 22px 22px 20px;
+    background: linear-gradient(180deg, rgba(255,255,255,0.025), rgba(255,255,255,0.01));
+    border: 1px solid var(--line);
+    border-radius: 14px;
+    overflow: hidden;
+    transition: all 0.3s;
+  }
+  .kpi:hover { border-color: var(--line-2); transform: translateY(-2px); }
+  .kpi::before {
+    content: '';
+    position: absolute; top: 0; left: 0; right: 0; height: 1px;
+    background: linear-gradient(90deg, transparent, var(--plasma), transparent);
+    opacity: 0.4;
+  }
+  .kpi-label {
+    font-family: 'JetBrains Mono', monospace;
+    font-size: 10px;
+    text-transform: uppercase;
+    letter-spacing: 0.16em;
+    color: var(--text-low);
+    margin-bottom: 14px;
+    display: flex; justify-content: space-between; align-items: center;
+  }
+  .kpi-value {
+    font-family: 'Fraunces', serif;
+    font-weight: 400;
+    font-size: 32px;
+    letter-spacing: -0.025em;
+    margin-bottom: 4px;
+    display: flex; align-items: baseline; gap: 8px;
+  }
+  .kpi-value .unit {
+    font-family: 'JetBrains Mono', monospace;
+    font-size: 12px;
+    color: var(--text-low);
+    font-weight: 400;
+  }
+  .kpi-delta {
+    font-family: 'JetBrains Mono', monospace;
+    font-size: 11px;
+    color: var(--plasma);
+    display: flex; align-items: center; gap: 4px;
+  }
+  .kpi-delta.down { color: var(--rose); }
+  .kpi-delta.warn { color: var(--amber); }
+  .kpi-spark {
+    position: absolute;
+    right: 18px; top: 22px;
+    width: 80px; height: 32px;
+  }
+
+  /* === BENTO GRID === */
+  .bento {
+    display: grid;
+    grid-template-columns: repeat(12, 1fr);
+    gap: 14px;
+    margin-bottom: 22px;
+  }
+  .card {
+    background: linear-gradient(180deg, rgba(255,255,255,0.025), rgba(255,255,255,0.008));
+    border: 1px solid var(--line);
+    border-radius: 14px;
+    padding: 22px;
+    backdrop-filter: blur(20px);
+    position: relative;
+    overflow: hidden;
+  }
+  .card-header {
+    display: flex; justify-content: space-between; align-items: flex-start;
+    margin-bottom: 20px;
+  }
+  .card-title {
+    font-family: 'Fraunces', serif;
+    font-weight: 500;
+    font-size: 17px;
+    letter-spacing: -0.015em;
+    display: flex; align-items: center; gap: 10px;
+  }
+  .card-sub {
+    font-size: 12px;
+    color: var(--text-dim);
+    margin-top: 4px;
+    font-family: 'JetBrains Mono', monospace;
+  }
+  .card-actions { display: flex; gap: 6px; align-items: center; }
+  .chip {
+    padding: 4px 9px;
+    background: rgba(255,255,255,0.04);
+    border: 1px solid var(--line);
+    border-radius: 6px;
+    font-family: 'JetBrains Mono', monospace;
+    font-size: 10px;
+    color: var(--text-dim);
+    cursor: pointer;
+    transition: all 0.15s;
+  }
+  .chip:hover { color: var(--text); border-color: var(--line-2); }
+  .chip.active { color: var(--plasma); border-color: rgba(0,229,209,0.3); background: rgba(0,229,209,0.06); }
+
+  .col-8 { grid-column: span 8; }
+  .col-4 { grid-column: span 4; }
+  .col-6 { grid-column: span 6; }
+  .col-5 { grid-column: span 5; }
+  .col-7 { grid-column: span 7; }
+
+  /* === Revenue chart === */
+  .revenue-card { min-height: 360px; }
+  .revenue-stats {
+    display: flex; gap: 28px;
+    margin: -8px 0 18px;
+  }
+  .revenue-stats > div { display: flex; flex-direction: column; }
+  .revenue-stats .label {
+    font-family: 'JetBrains Mono', monospace;
+    font-size: 10px;
+    text-transform: uppercase;
+    letter-spacing: 0.14em;
+    color: var(--text-low);
+    margin-bottom: 6px;
+  }
+  .revenue-stats .val {
+    font-family: 'Fraunces', serif;
+    font-size: 24px;
+    font-weight: 400;
+    letter-spacing: -0.02em;
+  }
+  .revenue-stats .val small {
+    font-family: 'JetBrains Mono', monospace;
+    font-size: 11px;
+    color: var(--plasma);
+    margin-left: 6px;
+    font-weight: 400;
+  }
+  .chart-svg {
+    width: 100%;
+    height: 220px;
+    display: block;
+  }
+
+  /* === AI Insights Panel === */
+  .ai-card {
+    min-height: 360px;
+    background:
+      radial-gradient(ellipse 300px 200px at 100% 0%, rgba(139,125,255,0.08), transparent),
+      radial-gradient(ellipse 280px 180px at 0% 100%, rgba(0,229,209,0.06), transparent),
+      linear-gradient(180deg, rgba(255,255,255,0.025), rgba(255,255,255,0.008));
+  }
+  .ai-header {
+    display: flex; align-items: center; gap: 12px;
+    margin-bottom: 18px;
+  }
+  .ai-orb {
+    width: 36px; height: 36px;
+    border-radius: 50%;
+    background:
+      radial-gradient(circle at 30% 30%, var(--plasma), var(--violet) 70%);
+    position: relative;
+    flex-shrink: 0;
+    box-shadow: 0 0 20px rgba(139,125,255,0.4);
+    animation: float 4s ease-in-out infinite;
+  }
+  .ai-orb::after {
+    content: '';
+    position: absolute; inset: -2px;
+    border-radius: 50%;
+    border: 1px solid rgba(139,125,255,0.3);
+    animation: pulse-ring 2s ease-out infinite;
+  }
+  @keyframes float { 0%,100% { transform: translateY(0); } 50% { transform: translateY(-3px); } }
+  @keyframes pulse-ring {
+    0% { transform: scale(0.9); opacity: 1; }
+    100% { transform: scale(1.4); opacity: 0; }
+  }
+  .ai-title {
+    font-family: 'Fraunces', serif;
+    font-size: 17px;
+    letter-spacing: -0.015em;
+  }
+  .ai-title em { font-style: italic; color: var(--violet); }
+  .ai-label {
+    font-family: 'JetBrains Mono', monospace;
+    font-size: 10px;
+    text-transform: uppercase;
+    letter-spacing: 0.14em;
+    color: var(--text-low);
+    margin-top: 2px;
+  }
+
+  .insight {
+    padding: 14px 14px 14px 16px;
+    background: rgba(255,255,255,0.025);
+    border: 1px solid var(--line);
+    border-left: 2px solid var(--plasma);
+    border-radius: 8px;
+    margin-bottom: 10px;
+    transition: all 0.2s;
+    cursor: pointer;
+  }
+  .insight:hover { background: rgba(255,255,255,0.04); border-left-color: var(--plasma); }
+  .insight.amber { border-left-color: var(--amber); }
+  .insight.violet { border-left-color: var(--violet); }
+  .insight.rose { border-left-color: var(--rose); }
+  .insight-tag {
+    font-family: 'JetBrains Mono', monospace;
+    font-size: 9px;
+    text-transform: uppercase;
+    letter-spacing: 0.16em;
+    color: var(--plasma);
+    margin-bottom: 6px;
+  }
+  .insight.amber .insight-tag { color: var(--amber); }
+  .insight.violet .insight-tag { color: var(--violet); }
+  .insight.rose .insight-tag { color: var(--rose); }
+  .insight-text {
+    font-size: 13px;
+    line-height: 1.5;
+    color: var(--text);
+  }
+  .insight-text strong {
+    font-family: 'Fraunces', serif;
+    font-weight: 500;
+    font-style: italic;
+  }
+  .insight-meta {
+    margin-top: 8px;
+    font-family: 'JetBrains Mono', monospace;
+    font-size: 10px;
+    color: var(--text-low);
+    display: flex; gap: 12px;
+  }
+
+  .ai-input {
+    margin-top: 14px;
+    padding: 11px 14px;
+    background: rgba(0,0,0,0.3);
+    border: 1px solid var(--line);
+    border-radius: 9px;
+    display: flex; align-items: center; gap: 10px;
+    font-family: 'JetBrains Mono', monospace;
+    font-size: 12px;
+    color: var(--text-low);
+  }
+  .ai-input .caret {
+    width: 6px; height: 12px;
+    background: var(--plasma);
+    animation: blink 1s steps(1) infinite;
+  }
+  @keyframes blink { 50% { opacity: 0; } }
+
+  /* === Globe / geo === */
+  .geo-card { min-height: 320px; }
+  .geo-grid {
+    display: grid; grid-template-columns: 1fr 1fr;
+    gap: 22px; align-items: center;
+  }
+  .globe-wrap {
+    aspect-ratio: 1;
+    max-width: 280px;
+    margin: 0 auto;
+    position: relative;
+  }
+  .geo-list { display: flex; flex-direction: column; gap: 12px; }
+  .geo-row {
+    display: flex; align-items: center; gap: 12px;
+    padding-bottom: 10px;
+    border-bottom: 1px solid var(--line);
+  }
+  .geo-row:last-child { border-bottom: none; }
+  .geo-flag {
+    width: 28px; height: 20px;
+    border-radius: 4px;
+    flex-shrink: 0;
+    background: var(--bg-3);
+    display: flex; align-items: center; justify-content: center;
+    font-family: 'JetBrains Mono', monospace;
+    font-size: 9px;
+    font-weight: 600;
+    letter-spacing: 0.05em;
+  }
+  .geo-name { font-size: 13px; font-weight: 500; flex: 1; }
+  .geo-bar {
+    flex: 1; max-width: 100px;
+    height: 4px;
+    background: rgba(255,255,255,0.06);
+    border-radius: 2px;
+    overflow: hidden;
+  }
+  .geo-bar-fill {
+    height: 100%;
+    background: linear-gradient(90deg, var(--plasma), rgba(0,229,209,0.4));
+    border-radius: 2px;
+  }
+  .geo-pct {
+    font-family: 'JetBrains Mono', monospace;
+    font-size: 12px;
+    color: var(--text-dim);
+    min-width: 44px; text-align: right;
+  }
+
+  /* === Streams / activity === */
+  .stream-card { min-height: 320px; }
+  .stream-list {
+    display: flex; flex-direction: column;
+    gap: 1px;
+    background: var(--line);
+    border-radius: 8px;
+    overflow: hidden;
+    border: 1px solid var(--line);
+  }
+  .stream-row {
+    display: grid;
+    grid-template-columns: 60px 1fr auto auto;
+    gap: 14px; align-items: center;
+    padding: 11px 14px;
+    background: var(--bg-1);
+    font-size: 12px;
+    transition: background 0.15s;
+  }
+  .stream-row:hover { background: var(--bg-2); }
+  .stream-time {
+    font-family: 'JetBrains Mono', monospace;
+    color: var(--text-low);
+    font-size: 11px;
+  }
+  .stream-msg { color: var(--text); }
+  .stream-msg .tag {
+    display: inline-block;
+    padding: 1px 6px;
+    background: rgba(0,229,209,0.1);
+    color: var(--plasma);
+    border-radius: 4px;
+    font-family: 'JetBrains Mono', monospace;
+    font-size: 10px;
+    margin-right: 6px;
+  }
+  .stream-msg .tag.warn { background: rgba(255,181,71,0.1); color: var(--amber); }
+  .stream-msg .tag.err { background: rgba(255,107,139,0.1); color: var(--rose); }
+  .stream-source {
+    font-family: 'JetBrains Mono', monospace;
+    font-size: 10px;
+    color: var(--text-low);
+  }
+  .stream-value {
+    font-family: 'JetBrains Mono', monospace;
+    font-size: 11px;
+    color: var(--text-dim);
+  }
+
+  /* === Pipeline / cohort === */
+  .pipeline-card { min-height: 320px; }
+  .funnel { display: flex; flex-direction: column; gap: 8px; }
+  .funnel-step {
+    display: flex; align-items: center; gap: 14px;
+    padding: 14px 16px;
+    background: rgba(255,255,255,0.025);
+    border: 1px solid var(--line);
+    border-radius: 9px;
+    position: relative;
+  }
+  .funnel-num {
+    font-family: 'JetBrains Mono', monospace;
+    font-size: 10px;
+    color: var(--text-low);
+    width: 24px;
+  }
+  .funnel-info { flex: 1; }
+  .funnel-name { font-size: 13px; font-weight: 500; margin-bottom: 6px; }
+  .funnel-track {
+    height: 6px;
+    background: rgba(255,255,255,0.06);
+    border-radius: 3px;
+    overflow: hidden;
+    position: relative;
+  }
+  .funnel-fill {
+    height: 100%;
+    background: linear-gradient(90deg, var(--plasma), rgba(0,229,209,0.3));
+    border-radius: 3px;
+    position: relative;
+  }
+  .funnel-fill.amber { background: linear-gradient(90deg, var(--amber), rgba(255,181,71,0.3)); }
+  .funnel-fill.violet { background: linear-gradient(90deg, var(--violet), rgba(139,125,255,0.3)); }
+  .funnel-fill.rose { background: linear-gradient(90deg, var(--rose), rgba(255,107,139,0.3)); }
+  .funnel-vals {
+    text-align: right;
+    min-width: 110px;
+  }
+  .funnel-count {
+    font-family: 'Fraunces', serif;
+    font-size: 17px;
+    font-weight: 400;
+    letter-spacing: -0.015em;
+  }
+  .funnel-conv {
+    font-family: 'JetBrains Mono', monospace;
+    font-size: 10px;
+    color: var(--text-low);
+    margin-top: 2px;
+  }
+
+  /* === Bottom grid === */
+  .bottom-grid {
+    display: grid;
+    grid-template-columns: repeat(12, 1fr);
+    gap: 14px;
+  }
+
+  /* === Heatmap === */
+  .heatmap {
+    display: grid;
+    grid-template-columns: 32px repeat(24, 1fr);
+    gap: 3px;
+  }
+  .heat-label {
+    font-family: 'JetBrains Mono', monospace;
+    font-size: 9px;
+    color: var(--text-low);
+    display: flex; align-items: center;
+  }
+  .heat-cell {
+    aspect-ratio: 1;
+    background: rgba(255,255,255,0.04);
+    border-radius: 2px;
+    transition: transform 0.15s;
+  }
+  .heat-cell:hover { transform: scale(1.4); z-index: 2; position: relative; }
+  .heat-axis {
+    display: grid;
+    grid-template-columns: 32px repeat(24, 1fr);
+    gap: 3px;
+    margin-top: 8px;
+    font-family: 'JetBrains Mono', monospace;
+    font-size: 9px;
+    color: var(--text-low);
+  }
+  .heat-axis div:first-child { grid-column: span 1; }
+
+  /* === Models card === */
+  .model-row {
+    display: flex; align-items: center; gap: 12px;
+    padding: 12px 0;
+    border-bottom: 1px solid var(--line);
+  }
+  .model-row:last-child { border-bottom: none; }
+  .model-icon {
+    width: 32px; height: 32px;
+    border-radius: 8px;
+    display: flex; align-items: center; justify-content: center;
+    font-family: 'Fraunces', serif;
+    font-size: 13px;
+    flex-shrink: 0;
+  }
+  .model-icon.a { background: rgba(0,229,209,0.1); color: var(--plasma); border: 1px solid rgba(0,229,209,0.2); }
+  .model-icon.b { background: rgba(255,181,71,0.1); color: var(--amber); border: 1px solid rgba(255,181,71,0.2); }
+  .model-icon.c { background: rgba(139,125,255,0.1); color: var(--violet); border: 1px solid rgba(139,125,255,0.2); }
+  .model-icon.d { background: rgba(255,107,139,0.1); color: var(--rose); border: 1px solid rgba(255,107,139,0.2); }
+  .model-info { flex: 1; }
+  .model-name { font-size: 13px; font-weight: 500; }
+  .model-meta { font-family: 'JetBrains Mono', monospace; font-size: 10px; color: var(--text-low); margin-top: 2px; }
+  .model-stat {
+    text-align: right;
+  }
+  .model-val {
+    font-family: 'Fraunces', serif;
+    font-size: 15px;
+    font-weight: 400;
+  }
+  .model-delta {
+    font-family: 'JetBrains Mono', monospace;
+    font-size: 10px;
+    color: var(--plasma);
+  }
+  .model-delta.down { color: var(--rose); }
+
+  /* footer bar */
+  .footer-bar {
+    margin-top: 36px;
+    padding: 18px 0 0;
+    border-top: 1px solid var(--line);
+    display: flex; justify-content: space-between; align-items: center;
+    font-family: 'JetBrains Mono', monospace;
+    font-size: 11px;
+    color: var(--text-low);
+  }
+  .footer-bar .stats { display: flex; gap: 22px; }
+  .footer-bar .stats span b { color: var(--text-dim); font-weight: 500; }
+
+  /* Reveal animations */
+  .reveal {
+    opacity: 0;
+    transform: translateY(8px);
+    animation: reveal 0.7s cubic-bezier(0.16, 1, 0.3, 1) forwards;
+  }
+  @keyframes reveal {
+    to { opacity: 1; transform: translateY(0); }
+  }
+
+  /* ===== NEW COMPONENT CSS ===== */
+  .page { display: none; }
+  .page.active { display: block; }
+
+  /* Notification */
+  .notif-wrap { position: relative; }
+  .notif-panel { position: absolute; top: calc(100% + 12px); right: 0; width: 340px; background: var(--bg-2); border: 1px solid var(--line-2); border-radius: 14px; overflow: hidden; z-index: 100; display: none; box-shadow: 0 16px 48px rgba(0,0,0,0.6); }
+  .notif-panel.open { display: block; }
+  .notif-header { padding: 14px 18px; border-bottom: 1px solid var(--line); display: flex; justify-content: space-between; align-items: center; font-family: 'JetBrains Mono', monospace; font-size: 10px; text-transform: uppercase; letter-spacing: 0.12em; color: var(--text-low); }
+  .notif-item { padding: 13px 18px; border-bottom: 1px solid var(--line); cursor: pointer; transition: background 0.15s; display: flex; gap: 12px; align-items: flex-start; }
+  .notif-item:last-child { border-bottom: none; }
+  .notif-item:hover { background: rgba(255,255,255,0.02); }
+  .notif-dot { width: 7px; height: 7px; border-radius: 50%; margin-top: 5px; flex-shrink: 0; }
+  .notif-dot.amber { background: var(--amber); box-shadow: 0 0 6px var(--amber); }
+  .notif-dot.rose { background: var(--rose); box-shadow: 0 0 6px var(--rose); }
+  .notif-dot.plasma { background: var(--plasma); box-shadow: 0 0 6px var(--plasma); }
+  .notif-text { font-size: 12px; line-height: 1.5; color: var(--text); }
+  .notif-time { font-family: 'JetBrains Mono', monospace; font-size: 10px; color: var(--text-low); margin-top: 4px; }
+
+  /* Modal */
+  .modal-overlay { position: fixed; inset: 0; background: rgba(0,0,0,0.7); backdrop-filter: blur(6px); z-index: 200; display: flex; align-items: center; justify-content: center; opacity: 0; pointer-events: none; transition: opacity 0.2s; }
+  .modal-overlay.open { opacity: 1; pointer-events: all; }
+  .modal { background: var(--bg-2); border: 1px solid var(--line-2); border-radius: 16px; padding: 28px 32px; width: 520px; max-width: 90vw; transform: translateY(10px); transition: transform 0.2s; position: relative; }
+  .modal-overlay.open .modal { transform: translateY(0); }
+  .modal-title { font-family: 'Fraunces', serif; font-size: 22px; letter-spacing: -0.02em; margin-bottom: 6px; }
+  .modal-sub { font-size: 13px; color: var(--text-dim); margin-bottom: 24px; }
+  .modal-close { position: absolute; top: 18px; right: 18px; width: 28px; height: 28px; border-radius: 7px; background: rgba(255,255,255,0.05); border: 1px solid var(--line); display: flex; align-items: center; justify-content: center; cursor: pointer; color: var(--text-dim); transition: all 0.15s; font-size: 12px; }
+  .modal-close:hover { color: var(--text); background: rgba(255,255,255,0.1); }
+  .modal-actions { display: flex; gap: 10px; justify-content: flex-end; margin-top: 24px; padding-top: 18px; border-top: 1px solid var(--line); }
+  .form-group { margin-bottom: 16px; }
+  .form-label { display: block; font-family: 'JetBrains Mono', monospace; font-size: 10px; text-transform: uppercase; letter-spacing: 0.12em; color: var(--text-low); margin-bottom: 7px; }
+  .form-input { width: 100%; background: rgba(0,0,0,0.3); border: 1px solid var(--line); border-radius: 8px; padding: 10px 14px; color: var(--text); font-family: 'Manrope', sans-serif; font-size: 13px; outline: none; transition: border-color 0.2s; }
+  .form-input:focus { border-color: rgba(0,229,209,0.4); }
+  .form-input::placeholder { color: var(--text-low); }
+  .form-select { width: 100%; background: rgba(0,0,0,0.3); border: 1px solid var(--line); border-radius: 8px; padding: 10px 14px; color: var(--text); font-family: 'Manrope', sans-serif; font-size: 13px; outline: none; appearance: none; cursor: pointer; }
+  .form-select:focus { border-color: rgba(0,229,209,0.4); }
+  .form-select option { background: var(--bg-2); }
+  .form-row { display: grid; grid-template-columns: 1fr 1fr; gap: 14px; }
+
+  /* Search modal */
+  .search-modal { background: var(--bg-2); border: 1px solid var(--line-2); border-radius: 14px; width: 640px; max-width: 90vw; overflow: hidden; transform: translateY(-10px); transition: transform 0.2s; }
+  .modal-overlay.open .search-modal { transform: translateY(0); }
+  .search-input-wrap { display: flex; align-items: center; gap: 12px; padding: 18px 20px; border-bottom: 1px solid var(--line); }
+  .search-input-wrap input { flex: 1; background: none; border: none; outline: none; font-family: 'Manrope', sans-serif; font-size: 15px; color: var(--text); }
+  .search-input-wrap input::placeholder { color: var(--text-low); }
+  .search-results { max-height: 360px; overflow-y: auto; padding: 8px; }
+  .search-result-item { padding: 10px 12px; border-radius: 8px; cursor: pointer; display: flex; align-items: center; gap: 12px; transition: background 0.15s; }
+  .search-result-item:hover, .search-result-item.focused { background: rgba(255,255,255,0.04); }
+  .search-result-icon { width: 30px; height: 30px; border-radius: 7px; background: var(--bg-3); border: 1px solid var(--line); display: flex; align-items: center; justify-content: center; flex-shrink: 0; font-size: 12px; color: var(--text-dim); }
+  .search-result-label { font-size: 13px; font-weight: 500; }
+  .search-result-sub { font-family: 'JetBrains Mono', monospace; font-size: 11px; color: var(--text-low); margin-top: 2px; }
+  .search-footer { padding: 10px 20px; border-top: 1px solid var(--line); display: flex; gap: 16px; font-family: 'JetBrains Mono', monospace; font-size: 10px; color: var(--text-low); }
+  .search-footer kbd { padding: 2px 6px; background: rgba(255,255,255,0.06); border: 1px solid var(--line); border-radius: 4px; margin-right: 5px; }
+
+  /* Dropdown */
+  .dropdown-wrap { position: relative; }
+  .dropdown-menu { position: absolute; top: calc(100% + 8px); right: 0; background: var(--bg-2); border: 1px solid var(--line-2); border-radius: 10px; padding: 6px; z-index: 100; min-width: 190px; display: none; box-shadow: 0 12px 36px rgba(0,0,0,0.6); }
+  .dropdown-menu.open { display: block; }
+  .dropdown-item { padding: 9px 12px; border-radius: 6px; font-size: 13px; cursor: pointer; transition: background 0.15s; display: flex; align-items: center; gap: 10px; color: var(--text-dim); font-family: 'Manrope', sans-serif; }
+  .dropdown-item:hover { background: rgba(255,255,255,0.05); color: var(--text); }
+  .dropdown-item.active { color: var(--plasma); }
+  .dropdown-sep { height: 1px; background: var(--line); margin: 4px 0; }
+
+  /* Data table */
+  .data-table { width: 100%; border-collapse: collapse; font-size: 13px; }
+  .data-table th { font-family: 'JetBrains Mono', monospace; font-size: 10px; text-transform: uppercase; letter-spacing: 0.12em; color: var(--text-low); padding: 10px 14px; text-align: left; border-bottom: 1px solid var(--line); font-weight: 500; cursor: pointer; }
+  .data-table th:hover { color: var(--text-dim); }
+  .data-table td { padding: 13px 14px; border-bottom: 1px solid var(--line); }
+  .data-table tr:last-child td { border-bottom: none; }
+  .data-table tbody tr { cursor: pointer; transition: background 0.15s; }
+  .data-table tbody tr:hover td { background: rgba(255,255,255,0.02); }
+
+  /* Status badges */
+  .badge-status { display: inline-flex; align-items: center; gap: 5px; padding: 3px 9px; border-radius: 5px; font-family: 'JetBrains Mono', monospace; font-size: 10px; font-weight: 500; text-transform: uppercase; letter-spacing: 0.1em; }
+  .badge-status.active { background: rgba(0,229,209,0.1); color: var(--plasma); border: 1px solid rgba(0,229,209,0.2); }
+  .badge-status.warn { background: rgba(255,181,71,0.1); color: var(--amber); border: 1px solid rgba(255,181,71,0.2); }
+  .badge-status.error { background: rgba(255,107,139,0.1); color: var(--rose); border: 1px solid rgba(255,107,139,0.2); }
+  .badge-status.idle { background: rgba(255,255,255,0.05); color: var(--text-dim); border: 1px solid var(--line); }
+  .badge-status.training { background: rgba(139,125,255,0.1); color: var(--violet); border: 1px solid rgba(139,125,255,0.2); }
+
+  /* Integration grid */
+  .integration-grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 14px; }
+  .integration-card { padding: 20px 22px; background: rgba(255,255,255,0.02); border: 1px solid var(--line); border-radius: 12px; transition: all 0.2s; cursor: pointer; display: flex; flex-direction: column; gap: 10px; }
+  .integration-card:hover { border-color: var(--line-2); transform: translateY(-2px); }
+  .integration-card.connected { border-color: rgba(0,229,209,0.15); }
+  .integration-head { display: flex; justify-content: space-between; align-items: flex-start; }
+  .integration-logo { width: 40px; height: 40px; border-radius: 10px; background: var(--bg-3); border: 1px solid var(--line); display: flex; align-items: center; justify-content: center; font-family: 'Fraunces', serif; font-size: 14px; font-weight: 500; }
+  .integration-name { font-size: 14px; font-weight: 600; margin-bottom: 3px; }
+  .integration-desc { font-size: 12px; color: var(--text-dim); line-height: 1.4; }
+  .integration-meta { font-family: 'JetBrains Mono', monospace; font-size: 10px; color: var(--text-low); }
+
+  /* Chat */
+  .chat-container { display: flex; flex-direction: column; height: 520px; background: rgba(0,0,0,0.2); border-radius: 10px; overflow: hidden; border: 1px solid var(--line); }
+  .chat-messages { flex: 1; overflow-y: auto; padding: 20px; display: flex; flex-direction: column; gap: 16px; scroll-behavior: smooth; }
+  .chat-bubble { max-width: 82%; padding: 12px 16px; border-radius: 12px; font-size: 13px; line-height: 1.6; }
+  .chat-bubble.ai { background: rgba(139,125,255,0.1); border: 1px solid rgba(139,125,255,0.2); align-self: flex-start; color: var(--text); }
+  .chat-bubble.user { background: rgba(0,229,209,0.08); border: 1px solid rgba(0,229,209,0.15); align-self: flex-end; }
+  .chat-bubble .sender { font-family: 'JetBrains Mono', monospace; font-size: 10px; color: var(--text-low); margin-bottom: 7px; text-transform: uppercase; letter-spacing: 0.1em; }
+  .chat-input-row { padding: 14px; border-top: 1px solid var(--line); display: flex; gap: 10px; }
+  .chat-input { flex: 1; background: rgba(255,255,255,0.04); border: 1px solid var(--line); border-radius: 8px; padding: 10px 14px; color: var(--text); font-family: 'Manrope', sans-serif; font-size: 13px; outline: none; transition: border-color 0.2s; }
+  .chat-input:focus { border-color: rgba(139,125,255,0.4); }
+  .chat-input::placeholder { color: var(--text-low); }
+
+  /* Anomaly */
+  .anomaly-list { display: flex; flex-direction: column; }
+  .anomaly-row { display: flex; align-items: flex-start; gap: 16px; padding: 18px 22px; border-bottom: 1px solid var(--line); transition: background 0.15s; cursor: pointer; }
+  .anomaly-row:last-child { border-bottom: none; }
+  .anomaly-row:hover { background: rgba(255,255,255,0.02); }
+  .anomaly-severity { width: 8px; height: 8px; border-radius: 50%; margin-top: 5px; flex-shrink: 0; }
+  .anomaly-severity.high { background: var(--rose); box-shadow: 0 0 8px var(--rose); }
+  .anomaly-severity.med { background: var(--amber); box-shadow: 0 0 8px var(--amber); }
+  .anomaly-severity.low { background: var(--violet); }
+  .anomaly-info { flex: 1; }
+  .anomaly-title { font-size: 14px; font-weight: 500; margin-bottom: 5px; }
+  .anomaly-desc { font-size: 12px; color: var(--text-dim); line-height: 1.5; margin-bottom: 8px; }
+  .anomaly-meta { display: flex; gap: 14px; font-family: 'JetBrains Mono', monospace; font-size: 10px; color: var(--text-low); }
+
+  /* Toast */
+  .toast-container { position: fixed; bottom: 24px; right: 24px; z-index: 300; display: flex; flex-direction: column; gap: 10px; pointer-events: none; }
+  .toast { background: var(--bg-2); border: 1px solid var(--line-2); border-radius: 10px; padding: 14px 18px; font-size: 13px; display: flex; align-items: center; gap: 12px; box-shadow: 0 8px 24px rgba(0,0,0,0.5); transform: translateX(120%); transition: transform 0.3s cubic-bezier(0.16,1,0.3,1); min-width: 280px; pointer-events: all; }
+  .toast.show { transform: translateX(0); }
+  .toast-icon { width: 28px; height: 28px; border-radius: 7px; display: flex; align-items: center; justify-content: center; flex-shrink: 0; font-size: 13px; }
+  .toast.success { border-left: 3px solid var(--plasma); }
+  .toast.success .toast-icon { background: rgba(0,229,209,0.1); color: var(--plasma); }
+  .toast.warn { border-left: 3px solid var(--amber); }
+  .toast.warn .toast-icon { background: rgba(255,181,71,0.1); color: var(--amber); }
+  .toast.error { border-left: 3px solid var(--rose); }
+  .toast.error .toast-icon { background: rgba(255,107,139,0.1); color: var(--rose); }
+  .toast.info { border-left: 3px solid var(--violet); }
+  .toast.info .toast-icon { background: rgba(139,125,255,0.1); color: var(--violet); }
+  .toast-msg { font-size: 13px; color: var(--text); }
+
+  /* Search bar cursor */
+  .search { cursor: pointer; }
+  .avatar { cursor: pointer; }
+
+  /* responsive */
+  @media (max-width: 1100px) {
+    .kpi-row { grid-template-columns: repeat(2, 1fr); }
+    .col-8, .col-7, .col-6, .col-5, .col-4 { grid-column: span 12; }
+    .geo-grid { grid-template-columns: 1fr; }
+    .sidebar { display: none; }
+    .shell { grid-template-columns: 1fr; }
+    .main { padding: 24px 20px; }
+    .page-header { flex-direction: column; align-items: flex-start; gap: 18px; }
+    .page-title { font-size: 32px; }
+    .search { display: none; }
+  }
+</style>
+</head>
+<body>
+
+<!-- TOP BAR -->
+<div class="topbar">
+  <div class="brand" style="cursor:pointer" onclick="navigate('overview')">
+    <div class="logo-mark">
+      <svg viewBox="0 0 32 32" fill="none">
+        <defs>
+          <linearGradient id="lg" x1="0" y1="0" x2="32" y2="32">
+            <stop offset="0%" stop-color="#00e5d1"/>
+            <stop offset="100%" stop-color="#8b7dff"/>
+          </linearGradient>
+        </defs>
+        <path d="M2 16 Q 8 4, 12 16 T 20 16 Q 24 28, 30 16" stroke="url(#lg)" stroke-width="2.2" fill="none" stroke-linecap="round"/>
+        <circle cx="12" cy="16" r="2.2" fill="#00e5d1"/>
+        <circle cx="20" cy="16" r="1.4" fill="#8b7dff"/>
+      </svg>
+    </div>
+    <div class="brand-name">DataPulse<em>.</em></div>
+  </div>
+
+  <nav class="nav">
+    <a href="#" class="active" data-page="overview">Overview</a>
+    <a href="#" data-page="streams">Streams</a>
+    <a href="#" data-page="cohorts">Cohorts</a>
+    <a href="#" data-page="models">Models</a>
+    <a href="#" data-page="reports">Reports</a>
+    <a href="#" data-page="integrations">Integrations</a>
+  </nav>
+
+  <div class="topbar-right">
+    <div class="search" id="searchBar">
+      <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="11" cy="11" r="7"/><path d="m21 21-4.3-4.3"/></svg>
+      <span>Search metrics, queries, dashboards…</span>
+      <kbd>⌘ K</kbd>
+    </div>
+    <div class="notif-wrap">
+      <div class="icon-btn" id="notifBtn">
+        <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M6 8a6 6 0 0 1 12 0c0 7 3 9 3 9H3s3-2 3-9"/><path d="M10.3 21a1.94 1.94 0 0 0 3.4 0"/></svg>
+        <div class="dot"></div>
+      </div>
+      <div class="notif-panel" id="notifPanel">
+        <div class="notif-header"><span>Notifications</span><span style="color:var(--plasma);cursor:pointer" onclick="document.getElementById('notifPanel').classList.remove('open')">Mark all read</span></div>
+        <div class="notif-item"><div class="notif-dot rose"></div><div><div class="notif-text">Anomaly detected on checkout-svc · EU-West-2 latency p95 is 142ms</div><div class="notif-time">2 min ago · pulse-ai</div></div></div>
+        <div class="notif-item"><div class="notif-dot amber"></div><div><div class="notif-text">SLA warning: ingest-worker queue depth elevated to 12k messages</div><div class="notif-time">8 min ago · us-east-1</div></div></div>
+        <div class="notif-item"><div class="notif-dot plasma"></div><div><div class="notif-text">Forecast updated — MRR on track to close at $5.21M (+7.3% vs plan)</div><div class="notif-time">38 sec ago · pulse-ai</div></div></div>
+      </div>
+    </div>
+    <div class="icon-btn" id="settingsBtn" title="Settings">
+      <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 0 1 0 2.83 2 2 0 0 1-2.83 0l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 0 1-2 2 2 2 0 0 1-2-2v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 0 1-2.83 0 2 2 0 0 1 0-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 0 1-2-2 2 2 0 0 1 2-2h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 0 1 0-2.83 2 2 0 0 1 2.83 0l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 0 1 2-2 2 2 0 0 1 2 2v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 0 1 2.83 0 2 2 0 0 1 0 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 0 1 2 2 2 2 0 0 1-2 2h-.09a1.65 1.65 0 0 0-1.51 1z"/></svg>
+    </div>
+    <div class="avatar" style="cursor:pointer" onclick="showToast('Profile settings coming soon','info')">AK</div>
+  </div>
+</div>
+
+<div class="shell">
+
+  <!-- SIDEBAR -->
+  <aside class="sidebar">
+    <div class="sidebar-section">
+      <div class="sidebar-label">Workspace</div>
+      <div class="sidebar-item active" data-page="overview">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="3" width="7" height="7" rx="1"/><rect x="14" y="3" width="7" height="7" rx="1"/><rect x="3" y="14" width="7" height="7" rx="1"/><rect x="14" y="14" width="7" height="7" rx="1"/></svg>
+        Overview
+        <span class="badge">LIVE</span>
+      </div>
+      <div class="sidebar-item" data-page="revenue">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M3 3v18h18"/><path d="m7 14 4-4 4 4 6-6"/></svg>
+        Revenue
+      </div>
+      <div class="sidebar-item" data-page="cohorts">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M17 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/><path d="M23 21v-2a4 4 0 0 0-3-3.87"/><path d="M16 3.13a4 4 0 0 1 0 7.75"/></svg>
+        Cohorts
+        <span class="badge">12</span>
+      </div>
+      <div class="sidebar-item" data-page="streams">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M21 12a9 9 0 1 1-9-9"/><path d="M21 3v9h-9"/></svg>
+        Streams
+      </div>
+      <div class="sidebar-item" data-page="reports">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><polyline points="14 2 14 8 20 8"/></svg>
+        Reports
+      </div>
+    </div>
+
+    <div class="sidebar-section">
+      <div class="sidebar-label">Intelligence</div>
+      <div class="sidebar-item" data-page="forecasts">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="10"/><path d="M12 6v6l4 2"/></svg>
+        Forecasts
+      </div>
+      <div class="sidebar-item" data-page="anomalies">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M9 11H1l8-8 8 8h-8z"/><path d="M22 19l-3-3m0 0l-3 3m3-3v6"/></svg>
+        Anomalies
+        <span class="badge">3</span>
+      </div>
+      <div class="sidebar-item" data-page="models">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="3"/><path d="M12 1v6m0 10v6M4.22 4.22l4.24 4.24m7.08 7.08l4.24 4.24M1 12h6m10 0h6M4.22 19.78l4.24-4.24m7.08-7.08l4.24-4.24"/></svg>
+        Models
+      </div>
+      <div class="sidebar-item" data-page="pulse-ai">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="m12 3-1.9 5.8a2 2 0 0 1-1.3 1.3L3 12l5.8 1.9a2 2 0 0 1 1.3 1.3L12 21l1.9-5.8a2 2 0 0 1 1.3-1.3L21 12l-5.8-1.9a2 2 0 0 1-1.3-1.3z"/></svg>
+        Pulse AI
+      </div>
+    </div>
+
+    <div class="workspace-card">
+      <div class="workspace-card-title">Workspace</div>
+      <div class="workspace-card-name">Apex Capital · Production</div>
+      <div class="workspace-card-meta">
+        <div class="pulse-dot"></div>
+        <span>247 streams active</span>
+      </div>
+    </div>
+  </aside>
+
+  <!-- MAIN -->
+  <main class="main">
+
+  <!-- ===== PAGE: OVERVIEW ===== -->
+  <div class="page active" id="page-overview">
+
+    <!-- Page Header -->
+    <div class="page-header reveal">
+      <div>
+        <div class="breadcrumb">
+          <span>Apex Capital</span>
+          <span class="sep">/</span>
+          <span>Production</span>
+          <span class="sep">/</span>
+          <span class="current">Overview</span>
+        </div>
+        <h1 class="page-title">Today, in <em>numbers.</em></h1>
+        <p class="page-sub">A real-time view of the business across revenue, retention, and infrastructure — synthesised by Pulse AI every 30 seconds.</p>
+      </div>
+      <div class="header-actions">
+        <div class="live-badge"><div class="dot"></div> LIVE · UTC 14:27:08</div>
+        <div class="dropdown-wrap">
+          <button class="btn" id="rangeBtn">
+            <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M3 3v18h18"/></svg>
+            Last 24h
+          </button>
+          <div class="dropdown-menu" id="rangeMenu">
+            <div class="dropdown-item" data-range="1h">Last 1 hour</div>
+            <div class="dropdown-item" data-range="6h">Last 6 hours</div>
+            <div class="dropdown-item active" data-range="24h">Last 24 hours</div>
+            <div class="dropdown-item" data-range="7d">Last 7 days</div>
+            <div class="dropdown-item" data-range="30d">Last 30 days</div>
+            <div class="dropdown-sep"></div>
+            <div class="dropdown-item" data-range="custom">Custom range…</div>
+          </div>
+        </div>
+        <button class="btn btn-primary" id="newReportBtn">
+          <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4"><path d="M12 5v14M5 12h14"/></svg>
+          New Report
+        </button>
+      </div>
+    </div>
+
+    <!-- KPI ROW -->
+    <div class="kpi-row reveal" style="animation-delay: 0.05s">
+      <div class="kpi">
+        <div class="kpi-label"><span>Revenue · MTD</span><span>USD</span></div>
+        <div class="kpi-value">$4.82<span class="unit">M</span></div>
+        <div class="kpi-delta">▲ 14.3% vs prior period</div>
+        <svg class="kpi-spark" viewBox="0 0 80 32" fill="none">
+          <path d="M0 22 L10 18 L20 24 L30 14 L40 16 L50 8 L60 11 L70 4 L80 6" stroke="#00e5d1" stroke-width="1.4" fill="none"/>
+          <path d="M0 22 L10 18 L20 24 L30 14 L40 16 L50 8 L60 11 L70 4 L80 6 L80 32 L0 32 Z" fill="url(#sg1)" opacity="0.3"/>
+          <defs><linearGradient id="sg1" x1="0" y1="0" x2="0" y2="32"><stop offset="0%" stop-color="#00e5d1"/><stop offset="100%" stop-color="#00e5d1" stop-opacity="0"/></linearGradient></defs>
+        </svg>
+      </div>
+
+      <div class="kpi">
+        <div class="kpi-label"><span>Active Accounts</span><span>NOW</span></div>
+        <div class="kpi-value">28,471</div>
+        <div class="kpi-delta">▲ 2.1% intraday</div>
+        <svg class="kpi-spark" viewBox="0 0 80 32" fill="none">
+          <path d="M0 20 L10 22 L20 18 L30 19 L40 15 L50 16 L60 12 L70 14 L80 9" stroke="#ffb547" stroke-width="1.4" fill="none"/>
+        </svg>
+      </div>
+
+      <div class="kpi">
+        <div class="kpi-label"><span>Net Retention</span><span>TTM</span></div>
+        <div class="kpi-value">128<span class="unit">%</span></div>
+        <div class="kpi-delta">▲ 4.2 pts</div>
+        <svg class="kpi-spark" viewBox="0 0 80 32" fill="none">
+          <path d="M0 16 L10 14 L20 17 L30 12 L40 13 L50 9 L60 11 L70 6 L80 4" stroke="#8b7dff" stroke-width="1.4" fill="none"/>
+        </svg>
+      </div>
+
+      <div class="kpi">
+        <div class="kpi-label"><span>Avg. Latency · p95</span><span>MS</span></div>
+        <div class="kpi-value">82<span class="unit">ms</span></div>
+        <div class="kpi-delta warn">▲ 11ms ·  watching</div>
+        <svg class="kpi-spark" viewBox="0 0 80 32" fill="none">
+          <path d="M0 18 L10 20 L20 16 L30 22 L40 14 L50 18 L60 12 L70 24 L80 16" stroke="#ff6b8b" stroke-width="1.4" fill="none"/>
+        </svg>
+      </div>
+    </div>
+
+    <!-- BENTO GRID 1 -->
+    <div class="bento">
+
+      <!-- Revenue chart -->
+      <div class="card revenue-card col-8 reveal" style="animation-delay: 0.1s">
+        <div class="card-header">
+          <div>
+            <div class="card-title">Revenue Velocity</div>
+            <div class="card-sub">Booked vs Forecasted · 30-day window</div>
+          </div>
+          <div class="card-actions">
+            <span class="chip">1D</span>
+            <span class="chip">7D</span>
+            <span class="chip active">30D</span>
+            <span class="chip">90D</span>
+            <span class="chip">QTD</span>
+          </div>
+        </div>
+
+        <div class="revenue-stats">
+          <div>
+            <span class="label">Booked</span>
+            <span class="val">$3.41M <small>▲ 18.4%</small></span>
+          </div>
+          <div>
+            <span class="label">Forecast</span>
+            <span class="val">$4.12M</span>
+          </div>
+          <div>
+            <span class="label">Pipeline</span>
+            <span class="val">$11.8M <small>· 217 deals</small></span>
+          </div>
+        </div>
+
+        <svg class="chart-svg" viewBox="0 0 760 220" preserveAspectRatio="none">
+          <defs>
+            <linearGradient id="bookFill" x1="0" y1="0" x2="0" y2="1">
+              <stop offset="0%" stop-color="#00e5d1" stop-opacity="0.35"/>
+              <stop offset="100%" stop-color="#00e5d1" stop-opacity="0"/>
+            </linearGradient>
+            <linearGradient id="foreFill" x1="0" y1="0" x2="0" y2="1">
+              <stop offset="0%" stop-color="#8b7dff" stop-opacity="0.18"/>
+              <stop offset="100%" stop-color="#8b7dff" stop-opacity="0"/>
+            </linearGradient>
+            <filter id="glow"><feGaussianBlur stdDeviation="2.4" result="b"/><feMerge><feMergeNode in="b"/><feMergeNode in="SourceGraphic"/></feMerge></filter>
+          </defs>
+
+          <!-- gridlines -->
+          <g stroke="rgba(255,255,255,0.04)" stroke-width="1">
+            <line x1="0" y1="40" x2="760" y2="40"/>
+            <line x1="0" y1="90" x2="760" y2="90"/>
+            <line x1="0" y1="140" x2="760" y2="140"/>
+            <line x1="0" y1="190" x2="760" y2="190"/>
+          </g>
+          <!-- y labels -->
+          <g fill="#565b66" font-family="JetBrains Mono" font-size="9">
+            <text x="2" y="38">$200K</text>
+            <text x="2" y="88">$150K</text>
+            <text x="2" y="138">$100K</text>
+            <text x="2" y="188">$50K</text>
+          </g>
+
+          <!-- Forecast area (dashed line + fill) -->
+          <path d="M0 130 C 40 125, 80 115, 120 118 S 200 100, 240 95 S 320 78, 360 72 S 440 60, 480 52 S 560 40, 600 38 S 680 30, 760 25 L 760 220 L 0 220 Z" fill="url(#foreFill)"/>
+          <path d="M0 130 C 40 125, 80 115, 120 118 S 200 100, 240 95 S 320 78, 360 72 S 440 60, 480 52 S 560 40, 600 38 S 680 30, 760 25" stroke="#8b7dff" stroke-width="1.5" fill="none" stroke-dasharray="4 4" opacity="0.7"/>
+
+          <!-- Booked area -->
+          <path d="M0 160 C 30 150, 60 158, 100 142 S 160 130, 200 134 S 280 118, 320 112 S 400 96, 440 86 S 520 72, 560 65 S 640 55, 700 45 L 700 220 L 0 220 Z" fill="url(#bookFill)"/>
+          <path d="M0 160 C 30 150, 60 158, 100 142 S 160 130, 200 134 S 280 118, 320 112 S 400 96, 440 86 S 520 72, 560 65 S 640 55, 700 45" stroke="#00e5d1" stroke-width="2" fill="none" filter="url(#glow)"/>
+
+          <!-- end point of booked -->
+          <circle cx="700" cy="45" r="4" fill="#00e5d1"/>
+          <circle cx="700" cy="45" r="9" fill="#00e5d1" opacity="0.2"/>
+
+          <!-- annotation -->
+          <line x1="440" y1="86" x2="440" y2="195" stroke="#ffb547" stroke-width="1" stroke-dasharray="2 3" opacity="0.5"/>
+          <g transform="translate(444, 90)">
+            <rect x="0" y="-10" width="92" height="20" rx="4" fill="#11141a" stroke="#ffb547" stroke-opacity="0.4"/>
+            <text x="6" y="4" fill="#ffb547" font-family="JetBrains Mono" font-size="9">PRODUCT LAUNCH</text>
+          </g>
+
+          <!-- x labels -->
+          <g fill="#565b66" font-family="JetBrains Mono" font-size="9">
+            <text x="40" y="212">04/01</text>
+            <text x="180" y="212">04/08</text>
+            <text x="320" y="212">04/15</text>
+            <text x="460" y="212">04/22</text>
+            <text x="600" y="212">04/29</text>
+            <text x="700" y="212" fill="#00e5d1">NOW</text>
+          </g>
+        </svg>
+      </div>
+
+      <!-- AI Insights Panel -->
+      <div class="card ai-card col-4 reveal" style="animation-delay: 0.15s">
+        <div class="ai-header">
+          <div class="ai-orb"></div>
+          <div>
+            <div class="ai-title">Pulse <em>AI</em></div>
+            <div class="ai-label">4 insights · synthesised 38s ago</div>
+          </div>
+        </div>
+
+        <div class="insight">
+          <div class="insight-tag">↗ OPPORTUNITY</div>
+          <div class="insight-text">Enterprise tier shows <strong>3.4× higher</strong> expansion in EMEA — consider redirecting Q2 spend toward London and Frankfurt clusters.</div>
+          <div class="insight-meta"><span>p &lt; 0.01</span><span>confidence 94%</span></div>
+        </div>
+
+        <div class="insight amber">
+          <div class="insight-tag">⚠ ANOMALY</div>
+          <div class="insight-text">Checkout latency drifted <strong>+18ms</strong> on EU-west-2 in the last 2 hours. Likely cause: cache eviction spike.</div>
+          <div class="insight-meta"><span>conf 88%</span><span>2 incidents linked</span></div>
+        </div>
+
+        <div class="insight violet">
+          <div class="insight-tag">◇ FORECAST</div>
+          <div class="insight-text">On current trajectory, MRR closes April at <strong>$5.21M</strong> — beating plan by 7.3%.</div>
+        </div>
+
+        <div class="ai-input" style="cursor:pointer" onclick="navigate('pulse-ai')">
+          <span style="color:var(--plasma)">›</span>
+          <span>Ask Pulse anything about your data</span>
+          <span class="caret" style="margin-left:auto"></span>
+        </div>
+      </div>
+
+    </div>
+
+    <!-- BENTO GRID 2 -->
+    <div class="bento">
+
+      <!-- Geo distribution -->
+      <div class="card geo-card col-5 reveal" style="animation-delay: 0.2s">
+        <div class="card-header">
+          <div>
+            <div class="card-title">Global Distribution</div>
+            <div class="card-sub">Revenue share · realtime</div>
+          </div>
+          <span class="chip active">By Region</span>
+        </div>
+
+        <div class="geo-grid">
+          <div class="globe-wrap">
+            <svg viewBox="0 0 280 280" width="100%" height="100%">
+              <defs>
+                <radialGradient id="globeBg" cx="50%" cy="50%" r="50%">
+                  <stop offset="0%" stop-color="#0c0e12" stop-opacity="0"/>
+                  <stop offset="80%" stop-color="#00e5d1" stop-opacity="0.05"/>
+                  <stop offset="100%" stop-color="#00e5d1" stop-opacity="0"/>
+                </radialGradient>
+                <radialGradient id="globeSphere" cx="35%" cy="35%" r="65%">
+                  <stop offset="0%" stop-color="#181c25"/>
+                  <stop offset="100%" stop-color="#07080a"/>
+                </radialGradient>
+              </defs>
+              <circle cx="140" cy="140" r="135" fill="url(#globeBg)"/>
+              <circle cx="140" cy="140" r="105" fill="url(#globeSphere)" stroke="rgba(0,229,209,0.2)" stroke-width="1"/>
+
+              <!-- meridians -->
+              <g fill="none" stroke="rgba(0,229,209,0.15)" stroke-width="0.6">
+                <ellipse cx="140" cy="140" rx="105" ry="35"/>
+                <ellipse cx="140" cy="140" rx="105" ry="65"/>
+                <ellipse cx="140" cy="140" rx="105" ry="90"/>
+                <ellipse cx="140" cy="140" rx="35" ry="105"/>
+                <ellipse cx="140" cy="140" rx="65" ry="105"/>
+                <ellipse cx="140" cy="140" rx="90" ry="105"/>
+              </g>
+
+              <!-- Continents (abstracted) -->
+              <g fill="rgba(0,229,209,0.18)" stroke="rgba(0,229,209,0.5)" stroke-width="0.6">
+                <!-- Americas -->
+                <path d="M70 90 Q 75 80, 82 88 Q 88 100, 84 115 Q 80 130, 76 145 Q 74 160, 78 175 Q 82 190, 88 200 Q 82 195, 76 185 Q 70 170, 68 155 Q 66 130, 70 110 Z"/>
+                <!-- Europe + Africa -->
+                <path d="M135 80 Q 145 78, 152 86 Q 155 95, 150 105 Q 145 115, 148 130 Q 152 150, 148 170 Q 145 190, 138 200 Q 132 195, 130 180 Q 128 160, 132 140 Q 134 120, 132 100 Z"/>
+                <!-- Asia -->
+                <path d="M175 95 Q 195 90, 205 105 Q 210 120, 200 130 Q 188 135, 182 145 Q 180 155, 185 165 Q 180 160, 175 150 Q 172 130, 174 115 Z"/>
+                <!-- Australia -->
+                <path d="M195 175 Q 205 172, 210 180 Q 208 188, 200 186 Q 192 184, 195 178 Z"/>
+              </g>
+
+              <!-- Activity points -->
+              <g>
+                <circle cx="80" cy="115" r="3" fill="#00e5d1"><animate attributeName="opacity" values="0.4;1;0.4" dur="2s" repeatCount="indefinite"/></circle>
+                <circle cx="80" cy="115" r="7" fill="none" stroke="#00e5d1" opacity="0.4"><animate attributeName="r" values="3;10;3" dur="2s" repeatCount="indefinite"/><animate attributeName="opacity" values="0.6;0;0.6" dur="2s" repeatCount="indefinite"/></circle>
+
+                <circle cx="142" cy="100" r="3" fill="#ffb547"><animate attributeName="opacity" values="0.4;1;0.4" dur="2.3s" begin="0.5s" repeatCount="indefinite"/></circle>
+                <circle cx="142" cy="100" r="7" fill="none" stroke="#ffb547" opacity="0.4"><animate attributeName="r" values="3;10;3" dur="2.3s" begin="0.5s" repeatCount="indefinite"/><animate attributeName="opacity" values="0.6;0;0.6" dur="2.3s" begin="0.5s" repeatCount="indefinite"/></circle>
+
+                <circle cx="192" cy="118" r="3" fill="#8b7dff"><animate attributeName="opacity" values="0.4;1;0.4" dur="2.7s" begin="1s" repeatCount="indefinite"/></circle>
+                <circle cx="192" cy="118" r="7" fill="none" stroke="#8b7dff" opacity="0.4"><animate attributeName="r" values="3;10;3" dur="2.7s" begin="1s" repeatCount="indefinite"/><animate attributeName="opacity" values="0.6;0;0.6" dur="2.7s" begin="1s" repeatCount="indefinite"/></circle>
+
+                <circle cx="200" cy="180" r="2" fill="#ff6b8b"><animate attributeName="opacity" values="0.4;1;0.4" dur="3s" begin="1.5s" repeatCount="indefinite"/></circle>
+              </g>
+            </svg>
+          </div>
+
+          <div class="geo-list">
+            <div class="geo-row">
+              <div class="geo-flag">US</div>
+              <div class="geo-name">North America</div>
+              <div class="geo-bar"><div class="geo-bar-fill" style="width:78%"></div></div>
+              <div class="geo-pct">42.1%</div>
+            </div>
+            <div class="geo-row">
+              <div class="geo-flag">EU</div>
+              <div class="geo-name">Europe</div>
+              <div class="geo-bar"><div class="geo-bar-fill" style="width:54%"></div></div>
+              <div class="geo-pct">28.4%</div>
+            </div>
+            <div class="geo-row">
+              <div class="geo-flag">AP</div>
+              <div class="geo-name">Asia-Pacific</div>
+              <div class="geo-bar"><div class="geo-bar-fill" style="width:38%"></div></div>
+              <div class="geo-pct">19.7%</div>
+            </div>
+            <div class="geo-row">
+              <div class="geo-flag">LA</div>
+              <div class="geo-name">Latin America</div>
+              <div class="geo-bar"><div class="geo-bar-fill" style="width:14%"></div></div>
+              <div class="geo-pct">6.8%</div>
+            </div>
+            <div class="geo-row">
+              <div class="geo-flag">ME</div>
+              <div class="geo-name">MEA</div>
+              <div class="geo-bar"><div class="geo-bar-fill" style="width:6%"></div></div>
+              <div class="geo-pct">3.0%</div>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- Funnel / pipeline -->
+      <div class="card pipeline-card col-4 reveal" style="animation-delay: 0.25s">
+        <div class="card-header">
+          <div>
+            <div class="card-title">Conversion Pipeline</div>
+            <div class="card-sub">Last 7 days · 14,892 sessions</div>
+          </div>
+          <span class="chip">View</span>
+        </div>
+
+        <div class="funnel">
+          <div class="funnel-step">
+            <div class="funnel-num">01</div>
+            <div class="funnel-info">
+              <div class="funnel-name">Visitors</div>
+              <div class="funnel-track"><div class="funnel-fill" style="width:100%"></div></div>
+            </div>
+            <div class="funnel-vals">
+              <div class="funnel-count">14,892</div>
+              <div class="funnel-conv">100%</div>
+            </div>
+          </div>
+          <div class="funnel-step">
+            <div class="funnel-num">02</div>
+            <div class="funnel-info">
+              <div class="funnel-name">Sign-ups</div>
+              <div class="funnel-track"><div class="funnel-fill amber" style="width:68%"></div></div>
+            </div>
+            <div class="funnel-vals">
+              <div class="funnel-count">10,127</div>
+              <div class="funnel-conv">68.0%</div>
+            </div>
+          </div>
+          <div class="funnel-step">
+            <div class="funnel-num">03</div>
+            <div class="funnel-info">
+              <div class="funnel-name">Activated</div>
+              <div class="funnel-track"><div class="funnel-fill violet" style="width:42%"></div></div>
+            </div>
+            <div class="funnel-vals">
+              <div class="funnel-count">6,254</div>
+              <div class="funnel-conv">42.0%</div>
+            </div>
+          </div>
+          <div class="funnel-step">
+            <div class="funnel-num">04</div>
+            <div class="funnel-info">
+              <div class="funnel-name">Subscribed</div>
+              <div class="funnel-track"><div class="funnel-fill rose" style="width:14%"></div></div>
+            </div>
+            <div class="funnel-vals">
+              <div class="funnel-count">2,084</div>
+              <div class="funnel-conv">14.0%</div>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- Models -->
+      <div class="card col-3 reveal" style="animation-delay: 0.3s">
+        <div class="card-header">
+          <div>
+            <div class="card-title">Top Cohorts</div>
+            <div class="card-sub">By LTV · TTM</div>
+          </div>
+        </div>
+
+        <div class="model-row">
+          <div class="model-icon a">A</div>
+          <div class="model-info">
+            <div class="model-name">Apex Series-A</div>
+            <div class="model-meta">142 accounts</div>
+          </div>
+          <div class="model-stat">
+            <div class="model-val">$284K</div>
+            <div class="model-delta">▲ 12%</div>
+          </div>
+        </div>
+
+        <div class="model-row">
+          <div class="model-icon b">B</div>
+          <div class="model-info">
+            <div class="model-name">Fintech Enterprise</div>
+            <div class="model-meta">87 accounts</div>
+          </div>
+          <div class="model-stat">
+            <div class="model-val">$201K</div>
+            <div class="model-delta">▲ 8%</div>
+          </div>
+        </div>
+
+        <div class="model-row">
+          <div class="model-icon c">C</div>
+          <div class="model-info">
+            <div class="model-name">Healthcare Mid</div>
+            <div class="model-meta">214 accounts</div>
+          </div>
+          <div class="model-stat">
+            <div class="model-val">$96K</div>
+            <div class="model-delta">▲ 4%</div>
+          </div>
+        </div>
+
+        <div class="model-row">
+          <div class="model-icon d">D</div>
+          <div class="model-info">
+            <div class="model-name">SMB · Self-Serve</div>
+            <div class="model-meta">3,402 accounts</div>
+          </div>
+          <div class="model-stat">
+            <div class="model-val">$38K</div>
+            <div class="model-delta down">▼ 2%</div>
+          </div>
+        </div>
+      </div>
+
+    </div>
+
+    <!-- BENTO 3 -->
+    <div class="bento" style="grid-template-columns: repeat(12, 1fr);">
+      <!-- col widths overrides -->
+      <div class="card col-7 reveal" style="animation-delay: 0.35s">
+        <div class="card-header">
+          <div>
+            <div class="card-title">Engagement Heatmap</div>
+            <div class="card-sub">User sessions · day × hour · last 14 days</div>
+          </div>
+          <div class="card-actions">
+            <span class="chip active">UTC</span>
+            <span class="chip">Local</span>
+          </div>
+        </div>
+
+        <div class="heatmap" id="heatmap"></div>
+        <div class="heat-axis">
+          <div></div>
+          <div style="grid-column: span 4">00</div>
+          <div style="grid-column: span 4">06</div>
+          <div style="grid-column: span 4">12</div>
+          <div style="grid-column: span 4">18</div>
+          <div style="grid-column: span 4">22</div>
+          <div style="grid-column: span 4; text-align:right">23</div>
+        </div>
+
+        <div style="display:flex; gap:18px; margin-top:18px; align-items:center; font-family: 'JetBrains Mono', monospace; font-size: 10px; color: var(--text-low)">
+          <span>LESS</span>
+          <div style="display:flex; gap:3px;">
+            <div style="width:12px;height:12px;background:rgba(0,229,209,0.05);border-radius:2px"></div>
+            <div style="width:12px;height:12px;background:rgba(0,229,209,0.18);border-radius:2px"></div>
+            <div style="width:12px;height:12px;background:rgba(0,229,209,0.35);border-radius:2px"></div>
+            <div style="width:12px;height:12px;background:rgba(0,229,209,0.6);border-radius:2px"></div>
+            <div style="width:12px;height:12px;background:rgba(0,229,209,0.9);border-radius:2px"></div>
+          </div>
+          <span>MORE</span>
+          <span style="margin-left:auto">PEAK: <b style="color:var(--plasma)">TUE 14:00 UTC</b></span>
+        </div>
+      </div>
+
+      <!-- Live stream -->
+      <div class="card col-5 reveal" style="animation-delay: 0.4s">
+        <div class="card-header">
+          <div>
+            <div class="card-title">Event Stream</div>
+            <div class="card-sub">Live · production · all environments</div>
+          </div>
+          <div class="live-badge" style="font-size:10px; padding: 4px 9px">
+            <div class="dot"></div> STREAMING
+          </div>
+        </div>
+
+        <div class="stream-list" id="stream">
+          <div class="stream-row">
+            <span class="stream-time">14:27:08</span>
+            <span class="stream-msg"><span class="tag">DEAL</span>Enterprise upgrade · Northwind Trading</span>
+            <span class="stream-source">stripe</span>
+            <span class="stream-value">+$48,200</span>
+          </div>
+          <div class="stream-row">
+            <span class="stream-time">14:26:51</span>
+            <span class="stream-msg"><span class="tag warn">SLA</span>Latency spike · checkout-svc</span>
+            <span class="stream-source">eu-west-2</span>
+            <span class="stream-value">p95 · 142ms</span>
+          </div>
+          <div class="stream-row">
+            <span class="stream-time">14:26:33</span>
+            <span class="stream-msg"><span class="tag">USER</span>New signup · seed batch 24-D</span>
+            <span class="stream-source">organic</span>
+            <span class="stream-value">PLG</span>
+          </div>
+          <div class="stream-row">
+            <span class="stream-time">14:26:19</span>
+            <span class="stream-msg"><span class="tag">DEAL</span>Mid-market activation · Linea Co.</span>
+            <span class="stream-source">salesforce</span>
+            <span class="stream-value">+$12,400</span>
+          </div>
+          <div class="stream-row">
+            <span class="stream-time">14:26:04</span>
+            <span class="stream-msg"><span class="tag err">ALERT</span>Anomaly detected · churn cohort B</span>
+            <span class="stream-source">pulse-ai</span>
+            <span class="stream-value">conf 91%</span>
+          </div>
+          <div class="stream-row">
+            <span class="stream-time">14:25:48</span>
+            <span class="stream-msg"><span class="tag">DEAL</span>Expansion · Hyperion Labs</span>
+            <span class="stream-source">stripe</span>
+            <span class="stream-value">+$22,000</span>
+          </div>
+          <div class="stream-row">
+            <span class="stream-time">14:25:30</span>
+            <span class="stream-msg"><span class="tag">SYS</span>Forecast model · retrained</span>
+            <span class="stream-source">pulse-ai</span>
+            <span class="stream-value">v2.4.1</span>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- footer bar -->
+    <div class="footer-bar">
+      <div>
+        DATAPULSE · v4.2 · BUILD a8f3d21 · © 2026
+      </div>
+      <div class="stats">
+        <span><b>Latency:</b> 38ms</span>
+        <span><b>Synced:</b> 2s ago</span>
+        <span><b>Region:</b> us-east-1</span>
+        <span><b>Status:</b> <span style="color:var(--plasma)">● Operational</span></span>
+      </div>
+    </div>
+
+  </div><!-- end page-overview -->
+
+  <!-- ===== PAGE: STREAMS ===== -->
+  <div class="page" id="page-streams">
+    <div class="page-header reveal">
+      <div>
+        <div class="breadcrumb"><span>Apex Capital</span><span class="sep">/</span><span class="current">Streams</span></div>
+        <h1 class="page-title">Event <em>Streams</em></h1>
+        <p class="page-sub">Live production events across all integrations — Stripe, Salesforce, Pulse AI, and infrastructure signals.</p>
+      </div>
+      <div class="header-actions">
+        <div class="live-badge"><div class="dot"></div> STREAMING</div>
+        <button class="btn" onclick="showToast('Filter panel coming soon','info')"><svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><line x1="4" y1="6" x2="20" y2="6"/><line x1="8" y1="12" x2="16" y2="12"/><line x1="11" y1="18" x2="13" y2="18"/></svg>Filter</button>
+        <button class="btn btn-primary" onclick="showToast('Export started — CSV ready in ~30s','success')"><svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="7 10 12 15 17 10"/><line x1="12" y1="15" x2="12" y2="3"/></svg>Export</button>
+      </div>
+    </div>
+    <div class="kpi-row">
+      <div class="kpi"><div class="kpi-label"><span>Events · Today</span><span>TTL</span></div><div class="kpi-value">48,291</div><div class="kpi-delta">▲ 6.2% vs yesterday</div></div>
+      <div class="kpi"><div class="kpi-label"><span>Deal Events</span><span>REV</span></div><div class="kpi-value">$847<span class="unit">K</span></div><div class="kpi-delta">▲ 18.4%</div></div>
+      <div class="kpi"><div class="kpi-label"><span>Active Alerts</span><span>NOW</span></div><div class="kpi-value" style="color:var(--rose)">3</div><div class="kpi-delta down">▲ 2 new today</div></div>
+      <div class="kpi"><div class="kpi-label"><span>SLA Breaches</span><span>24H</span></div><div class="kpi-value" style="color:var(--amber)">5</div><div class="kpi-delta warn">▲ 1 watching</div></div>
+    </div>
+    <div class="card" style="margin-bottom:22px">
+      <div class="card-header">
+        <div><div class="card-title">Live Event Feed</div><div class="card-sub">All environments · real-time</div></div>
+        <div class="card-actions" id="streamFilterChips">
+          <span class="chip active" data-filter="all">All</span>
+          <span class="chip" data-filter="deal">DEAL</span>
+          <span class="chip" data-filter="user">USER</span>
+          <span class="chip" data-filter="sla">SLA</span>
+          <span class="chip" data-filter="alert">ALERT</span>
+          <span class="chip" data-filter="sys">SYS</span>
+        </div>
+      </div>
+      <div class="stream-list" id="stream-full" style="max-height:480px;overflow-y:auto">
+        <div class="stream-row" data-type="deal"><span class="stream-time">14:27:08</span><span class="stream-msg"><span class="tag">DEAL</span>Enterprise upgrade · Northwind Trading</span><span class="stream-source">stripe</span><span class="stream-value">+$48,200</span></div>
+        <div class="stream-row" data-type="sla"><span class="stream-time">14:26:51</span><span class="stream-msg"><span class="tag warn">SLA</span>Latency spike · checkout-svc</span><span class="stream-source">eu-west-2</span><span class="stream-value">p95 · 142ms</span></div>
+        <div class="stream-row" data-type="user"><span class="stream-time">14:26:33</span><span class="stream-msg"><span class="tag">USER</span>New signup · seed batch 24-D</span><span class="stream-source">organic</span><span class="stream-value">PLG</span></div>
+        <div class="stream-row" data-type="deal"><span class="stream-time">14:26:19</span><span class="stream-msg"><span class="tag">DEAL</span>Mid-market activation · Linea Co.</span><span class="stream-source">salesforce</span><span class="stream-value">+$12,400</span></div>
+        <div class="stream-row" data-type="alert"><span class="stream-time">14:26:04</span><span class="stream-msg"><span class="tag err">ALERT</span>Anomaly detected · churn cohort B</span><span class="stream-source">pulse-ai</span><span class="stream-value">conf 91%</span></div>
+        <div class="stream-row" data-type="deal"><span class="stream-time">14:25:48</span><span class="stream-msg"><span class="tag">DEAL</span>Expansion · Hyperion Labs</span><span class="stream-source">stripe</span><span class="stream-value">+$22,000</span></div>
+        <div class="stream-row" data-type="sys"><span class="stream-time">14:25:30</span><span class="stream-msg"><span class="tag">SYS</span>Forecast model · retrained</span><span class="stream-source">pulse-ai</span><span class="stream-value">v2.4.1</span></div>
+        <div class="stream-row" data-type="user"><span class="stream-time">14:25:12</span><span class="stream-msg"><span class="tag">USER</span>Cohort migration · enterprise tier</span><span class="stream-source">internal</span><span class="stream-value">142 accts</span></div>
+        <div class="stream-row" data-type="sla"><span class="stream-time">14:24:58</span><span class="stream-msg"><span class="tag warn">SLA</span>Queue depth elevated · ingest-worker</span><span class="stream-source">us-east-1</span><span class="stream-value">12k msgs</span></div>
+        <div class="stream-row" data-type="deal"><span class="stream-time">14:24:40</span><span class="stream-msg"><span class="tag">DEAL</span>Renewal locked · Cobalt Systems</span><span class="stream-source">stripe</span><span class="stream-value">+$31,200</span></div>
+        <div class="stream-row" data-type="alert"><span class="stream-time">14:24:18</span><span class="stream-msg"><span class="tag err">ALERT</span>Churn risk · SMB segment A</span><span class="stream-source">pulse-ai</span><span class="stream-value">conf 87%</span></div>
+        <div class="stream-row" data-type="sys"><span class="stream-time">14:23:55</span><span class="stream-msg"><span class="tag">SYS</span>Backup complete · us-east-1</span><span class="stream-source">infra</span><span class="stream-value">ok</span></div>
+      </div>
+      <button class="btn" style="width:100%;justify-content:center;margin-top:14px" onclick="showToast('Loading older events…','info')">Load older events</button>
+    </div>
+  </div><!-- end page-streams -->
+
+  <!-- ===== PAGE: COHORTS ===== -->
+  <div class="page" id="page-cohorts">
+    <div class="page-header reveal">
+      <div>
+        <div class="breadcrumb"><span>Apex Capital</span><span class="sep">/</span><span class="current">Cohorts</span></div>
+        <h1 class="page-title">Customer <em>Cohorts</em></h1>
+        <p class="page-sub">Segment analysis across 12 active cohorts — LTV, NRR, and churn tracked in real time.</p>
+      </div>
+      <div class="header-actions">
+        <button class="btn" onclick="showToast('Cohort exported to CSV','success')"><svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="7 10 12 15 17 10"/><line x1="12" y1="15" x2="12" y2="3"/></svg>Export</button>
+        <button class="btn btn-primary" onclick="showToast('New cohort builder coming soon','info')"><svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4"><path d="M12 5v14M5 12h14"/></svg>New Cohort</button>
+      </div>
+    </div>
+    <div class="kpi-row">
+      <div class="kpi"><div class="kpi-label"><span>Total Cohorts</span></div><div class="kpi-value">12</div><div class="kpi-delta">▲ 2 added this month</div></div>
+      <div class="kpi"><div class="kpi-label"><span>Avg LTV</span><span>TTM</span></div><div class="kpi-value">$142<span class="unit">K</span></div><div class="kpi-delta">▲ 9.1%</div></div>
+      <div class="kpi"><div class="kpi-label"><span>Avg NRR</span></div><div class="kpi-value">128<span class="unit">%</span></div><div class="kpi-delta">▲ 4.2 pts</div></div>
+      <div class="kpi"><div class="kpi-label"><span>Avg Churn</span><span>MRR</span></div><div class="kpi-value">3.2<span class="unit">%</span></div><div class="kpi-delta down">▼ 0.4 pts</div></div>
+    </div>
+    <div class="card">
+      <div class="card-header">
+        <div><div class="card-title">Cohort Overview</div><div class="card-sub">Sorted by LTV · TTM</div></div>
+        <div class="card-actions">
+          <span class="chip active" data-group="cohort-view">By LTV</span>
+          <span class="chip" data-group="cohort-view">By NRR</span>
+          <span class="chip" data-group="cohort-view">By Churn</span>
+        </div>
+      </div>
+      <table class="data-table">
+        <thead><tr><th>Cohort</th><th>Accounts</th><th>Avg LTV</th><th>NRR</th><th>Churn</th><th>Status</th><th></th></tr></thead>
+        <tbody>
+          <tr onclick="showToast('Opening Apex Series-A cohort…','info')"><td><strong>Apex Series-A</strong></td><td>142</td><td>$284K</td><td><span style="color:var(--plasma)">138%</span></td><td>1.8%</td><td><span class="badge-status active">Healthy</span></td><td><span class="chip">View</span></td></tr>
+          <tr onclick="showToast('Opening Fintech Enterprise cohort…','info')"><td><strong>Fintech Enterprise</strong></td><td>87</td><td>$201K</td><td><span style="color:var(--plasma)">131%</span></td><td>2.1%</td><td><span class="badge-status active">Healthy</span></td><td><span class="chip">View</span></td></tr>
+          <tr onclick="showToast('Opening Healthcare Mid cohort…','info')"><td><strong>Healthcare Mid</strong></td><td>214</td><td>$96K</td><td><span style="color:var(--amber)">114%</span></td><td>3.4%</td><td><span class="badge-status warn">Watch</span></td><td><span class="chip">View</span></td></tr>
+          <tr onclick="showToast('Opening SMB Self-Serve cohort…','info')"><td><strong>SMB · Self-Serve</strong></td><td>3,402</td><td>$38K</td><td><span style="color:var(--rose)">97%</span></td><td>6.2%</td><td><span class="badge-status error">At Risk</span></td><td><span class="chip">View</span></td></tr>
+          <tr onclick="showToast('Opening Gov & Public cohort…','info')"><td><strong>Gov &amp; Public Sector</strong></td><td>31</td><td>$412K</td><td><span style="color:var(--plasma)">142%</span></td><td>0.6%</td><td><span class="badge-status active">Healthy</span></td><td><span class="chip">View</span></td></tr>
+          <tr onclick="showToast('Opening Retail &amp; eCommerce cohort…','info')"><td><strong>Retail &amp; eCommerce</strong></td><td>508</td><td>$61K</td><td><span style="color:var(--amber)">109%</span></td><td>4.1%</td><td><span class="badge-status warn">Watch</span></td><td><span class="chip">View</span></td></tr>
+          <tr onclick="showToast('Opening Series-B Growth cohort…','info')"><td><strong>Series-B Growth</strong></td><td>63</td><td>$178K</td><td><span style="color:var(--plasma)">126%</span></td><td>2.8%</td><td><span class="badge-status active">Healthy</span></td><td><span class="chip">View</span></td></tr>
+        </tbody>
+      </table>
+    </div>
+  </div><!-- end page-cohorts -->
+
+  <!-- ===== PAGE: MODELS ===== -->
+  <div class="page" id="page-models">
+    <div class="page-header reveal">
+      <div>
+        <div class="breadcrumb"><span>Apex Capital</span><span class="sep">/</span><span class="current">Models</span></div>
+        <h1 class="page-title">Intelligence <em>Models</em></h1>
+        <p class="page-sub">8 active ML models powering forecasting, anomaly detection, and churn prediction across your data.</p>
+      </div>
+      <div class="header-actions">
+        <button class="btn" onclick="showToast('Model logs exported','success')">View Logs</button>
+        <button class="btn btn-primary" onclick="showToast('Training run queued — ETA 4 min','info')"><svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4"><path d="M12 5v14M5 12h14"/></svg>Train Model</button>
+      </div>
+    </div>
+    <div class="kpi-row">
+      <div class="kpi"><div class="kpi-label"><span>Active Models</span></div><div class="kpi-value">8</div><div class="kpi-delta">▲ 1 new this week</div></div>
+      <div class="kpi"><div class="kpi-label"><span>Avg Accuracy</span></div><div class="kpi-value">94.2<span class="unit">%</span></div><div class="kpi-delta">▲ 1.4 pts</div></div>
+      <div class="kpi"><div class="kpi-label"><span>Predictions · 24h</span></div><div class="kpi-value">482<span class="unit">K</span></div><div class="kpi-delta">▲ 8.7%</div></div>
+      <div class="kpi"><div class="kpi-label"><span>Latency · p95</span><span>MS</span></div><div class="kpi-value">24<span class="unit">ms</span></div><div class="kpi-delta">▼ 3ms improved</div></div>
+    </div>
+    <div class="card">
+      <div class="card-header"><div><div class="card-title">Model Registry</div><div class="card-sub">All versions · production &amp; staging</div></div></div>
+      <table class="data-table">
+        <thead><tr><th>Model</th><th>Type</th><th>Accuracy</th><th>Latency</th><th>Version</th><th>Last Trained</th><th>Status</th></tr></thead>
+        <tbody>
+          <tr onclick="showToast('Opening Revenue Forecast model…','info')"><td><strong>Revenue Forecast</strong></td><td style="color:var(--text-dim)">Time Series</td><td><span style="color:var(--plasma)">96.1%</span></td><td>18ms</td><td style="font-family:monospace;font-size:11px">v2.4.1</td><td style="font-family:monospace;font-size:11px;color:var(--text-dim)">38s ago</td><td><span class="badge-status active">Live</span></td></tr>
+          <tr onclick="showToast('Opening Churn Predictor model…','info')"><td><strong>Churn Predictor</strong></td><td style="color:var(--text-dim)">Classifier</td><td><span style="color:var(--plasma)">93.8%</span></td><td>22ms</td><td style="font-family:monospace;font-size:11px">v1.9.2</td><td style="font-family:monospace;font-size:11px;color:var(--text-dim)">4h ago</td><td><span class="badge-status active">Live</span></td></tr>
+          <tr onclick="showToast('Opening Anomaly Detector model…','info')"><td><strong>Anomaly Detector</strong></td><td style="color:var(--text-dim)">Isolation Forest</td><td><span style="color:var(--amber)">89.4%</span></td><td>31ms</td><td style="font-family:monospace;font-size:11px">v3.1.0</td><td style="font-family:monospace;font-size:11px;color:var(--text-dim)">12m ago</td><td><span class="badge-status active">Live</span></td></tr>
+          <tr onclick="showToast('Opening LTV Estimator model…','info')"><td><strong>LTV Estimator</strong></td><td style="color:var(--text-dim)">Regression</td><td><span style="color:var(--plasma)">95.2%</span></td><td>14ms</td><td style="font-family:monospace;font-size:11px">v2.2.0</td><td style="font-family:monospace;font-size:11px;color:var(--text-dim)">2h ago</td><td><span class="badge-status active">Live</span></td></tr>
+          <tr onclick="showToast('Opening Expansion Signal model…','info')"><td><strong>Expansion Signal</strong></td><td style="color:var(--text-dim)">Scoring</td><td><span style="color:var(--plasma)">91.7%</span></td><td>19ms</td><td style="font-family:monospace;font-size:11px">v1.4.3</td><td style="font-family:monospace;font-size:11px;color:var(--text-dim)">6h ago</td><td><span class="badge-status training">Training</span></td></tr>
+          <tr onclick="showToast('Opening Segment Classifier model…','info')"><td><strong>Segment Classifier</strong></td><td style="color:var(--text-dim)">Classifier</td><td><span style="color:var(--rose)">84.3%</span></td><td>41ms</td><td style="font-family:monospace;font-size:11px">v0.9.1</td><td style="font-family:monospace;font-size:11px;color:var(--text-dim)">1d ago</td><td><span class="badge-status idle">Staging</span></td></tr>
+        </tbody>
+      </table>
+    </div>
+  </div><!-- end page-models -->
+
+  <!-- ===== PAGE: REPORTS ===== -->
+  <div class="page" id="page-reports">
+    <div class="page-header reveal">
+      <div>
+        <div class="breadcrumb"><span>Apex Capital</span><span class="sep">/</span><span class="current">Reports</span></div>
+        <h1 class="page-title">Scheduled <em>Reports</em></h1>
+        <p class="page-sub">Automated and on-demand reports delivered to your team across Slack, email, and PDF.</p>
+      </div>
+      <div class="header-actions">
+        <button class="btn" onclick="showToast('All reports refreshed','success')">Refresh All</button>
+        <button class="btn btn-primary" id="newReportBtn2"><svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4"><path d="M12 5v14M5 12h14"/></svg>New Report</button>
+      </div>
+    </div>
+    <div class="card">
+      <div class="card-header"><div><div class="card-title">Report Library</div><div class="card-sub">12 reports · 8 scheduled</div></div></div>
+      <table class="data-table">
+        <thead><tr><th>Report Name</th><th>Type</th><th>Schedule</th><th>Last Run</th><th>Recipients</th><th>Status</th><th></th></tr></thead>
+        <tbody>
+          <tr onclick="showToast('Opening Executive Summary…','info')"><td><strong>Executive Summary</strong></td><td style="color:var(--text-dim)">Dashboard</td><td style="font-family:monospace;font-size:11px">Daily 08:00</td><td style="font-family:monospace;font-size:11px;color:var(--text-dim)">6h ago</td><td>8 people</td><td><span class="badge-status active">Active</span></td><td><span class="chip" onclick="event.stopPropagation();showToast('Running Executive Summary…','info')">Run now</span></td></tr>
+          <tr onclick="showToast('Opening Revenue Deep Dive…','info')"><td><strong>Revenue Deep Dive</strong></td><td style="color:var(--text-dim)">Analytics</td><td style="font-family:monospace;font-size:11px">Weekly Mon</td><td style="font-family:monospace;font-size:11px;color:var(--text-dim)">2d ago</td><td>4 people</td><td><span class="badge-status active">Active</span></td><td><span class="chip" onclick="event.stopPropagation();showToast('Running Revenue Deep Dive…','info')">Run now</span></td></tr>
+          <tr onclick="showToast('Opening Churn Risk Report…','info')"><td><strong>Churn Risk Report</strong></td><td style="color:var(--text-dim)">Alert</td><td style="font-family:monospace;font-size:11px">Daily 09:00</td><td style="font-family:monospace;font-size:11px;color:var(--text-dim)">5h ago</td><td>6 people</td><td><span class="badge-status warn">1 warning</span></td><td><span class="chip" onclick="event.stopPropagation();showToast('Running Churn Risk Report…','info')">Run now</span></td></tr>
+          <tr onclick="showToast('Opening Board Pack…','info')"><td><strong>Board Pack · Q2</strong></td><td style="color:var(--text-dim)">PDF Export</td><td style="font-family:monospace;font-size:11px">Monthly</td><td style="font-family:monospace;font-size:11px;color:var(--text-dim)">28d ago</td><td>12 people</td><td><span class="badge-status idle">Scheduled</span></td><td><span class="chip" onclick="event.stopPropagation();showToast('Generating Board Pack PDF…','info')">Run now</span></td></tr>
+          <tr onclick="showToast('Opening Cohort Analysis…','info')"><td><strong>Cohort Analysis</strong></td><td style="color:var(--text-dim)">Analytics</td><td style="font-family:monospace;font-size:11px">Weekly Fri</td><td style="font-family:monospace;font-size:11px;color:var(--text-dim)">3d ago</td><td>3 people</td><td><span class="badge-status active">Active</span></td><td><span class="chip" onclick="event.stopPropagation();showToast('Running Cohort Analysis…','info')">Run now</span></td></tr>
+          <tr onclick="showToast('Opening Infrastructure Health…','info')"><td><strong>Infrastructure Health</strong></td><td style="color:var(--text-dim)">Ops</td><td style="font-family:monospace;font-size:11px">Hourly</td><td style="font-family:monospace;font-size:11px;color:var(--text-dim)">42m ago</td><td>Ops team</td><td><span class="badge-status error">Failing</span></td><td><span class="chip" onclick="event.stopPropagation();showToast('Running Infrastructure Health…','info')">Run now</span></td></tr>
+        </tbody>
+      </table>
+    </div>
+  </div><!-- end page-reports -->
+
+  <!-- ===== PAGE: INTEGRATIONS ===== -->
+  <div class="page" id="page-integrations">
+    <div class="page-header reveal">
+      <div>
+        <div class="breadcrumb"><span>Apex Capital</span><span class="sep">/</span><span class="current">Integrations</span></div>
+        <h1 class="page-title">Data <em>Integrations</em></h1>
+        <p class="page-sub">Connect your stack — 6 active integrations syncing 247 live streams into DataPulse.</p>
+      </div>
+      <div class="header-actions">
+        <button class="btn btn-primary" onclick="showToast('Browse integration marketplace','info')">Browse All</button>
+      </div>
+    </div>
+    <div style="margin-bottom:28px">
+      <div style="font-family:'JetBrains Mono',monospace;font-size:10px;text-transform:uppercase;letter-spacing:.16em;color:var(--text-low);margin-bottom:16px">Connected · 6</div>
+      <div class="integration-grid">
+        <div class="integration-card connected" onclick="showToast('Opening Stripe settings…','info')">
+          <div class="integration-head"><div class="integration-logo" style="color:#635bff">S</div><span class="badge-status active" style="font-size:9px">Connected</span></div>
+          <div><div class="integration-name">Stripe</div><div class="integration-desc">Payment events, MRR, churn signals</div></div>
+          <div class="integration-meta">Last sync: 2s ago · 142 events/min</div>
+        </div>
+        <div class="integration-card connected" onclick="showToast('Opening Salesforce settings…','info')">
+          <div class="integration-head"><div class="integration-logo" style="color:#00a1e0">SF</div><span class="badge-status active" style="font-size:9px">Connected</span></div>
+          <div><div class="integration-name">Salesforce</div><div class="integration-desc">Pipeline, deals, account health</div></div>
+          <div class="integration-meta">Last sync: 8s ago · 38 events/min</div>
+        </div>
+        <div class="integration-card connected" onclick="showToast('Opening HubSpot settings…','info')">
+          <div class="integration-head"><div class="integration-logo" style="color:#ff7a59">H</div><span class="badge-status active" style="font-size:9px">Connected</span></div>
+          <div><div class="integration-name">HubSpot</div><div class="integration-desc">Marketing signals, lead scoring</div></div>
+          <div class="integration-meta">Last sync: 22s ago · 14 events/min</div>
+        </div>
+        <div class="integration-card connected" onclick="showToast('Opening BigQuery settings…','info')">
+          <div class="integration-head"><div class="integration-logo" style="color:#4285f4">BQ</div><span class="badge-status active" style="font-size:9px">Connected</span></div>
+          <div><div class="integration-name">BigQuery</div><div class="integration-desc">Data warehouse · analytics queries</div></div>
+          <div class="integration-meta">Last sync: 1m ago · batch mode</div>
+        </div>
+        <div class="integration-card connected" onclick="showToast('Opening Snowflake settings…','info')">
+          <div class="integration-head"><div class="integration-logo" style="color:#29b5e8">❄</div><span class="badge-status warn" style="font-size:9px">Degraded</span></div>
+          <div><div class="integration-name">Snowflake</div><div class="integration-desc">Historical data, long-term storage</div></div>
+          <div class="integration-meta">Last sync: 4m ago · latency elevated</div>
+        </div>
+        <div class="integration-card connected" onclick="showToast('Opening Mixpanel settings…','info')">
+          <div class="integration-head"><div class="integration-logo" style="color:#7856ff">M</div><span class="badge-status active" style="font-size:9px">Connected</span></div>
+          <div><div class="integration-name">Mixpanel</div><div class="integration-desc">Product analytics, user behaviour</div></div>
+          <div class="integration-meta">Last sync: 6s ago · 92 events/min</div>
+        </div>
+      </div>
+    </div>
+    <div>
+      <div style="font-family:'JetBrains Mono',monospace;font-size:10px;text-transform:uppercase;letter-spacing:.16em;color:var(--text-low);margin-bottom:16px">Available</div>
+      <div class="integration-grid">
+        <div class="integration-card" onclick="showToast('Opening Amplitude setup…','info')"><div class="integration-head"><div class="integration-logo">A</div><span class="chip" style="font-size:9px">Add</span></div><div><div class="integration-name">Amplitude</div><div class="integration-desc">Advanced product analytics</div></div></div>
+        <div class="integration-card" onclick="showToast('Opening Segment setup…','info')"><div class="integration-head"><div class="integration-logo">Sg</div><span class="chip" style="font-size:9px">Add</span></div><div><div class="integration-name">Segment</div><div class="integration-desc">Customer data platform</div></div></div>
+        <div class="integration-card" onclick="showToast('Opening Intercom setup…','info')"><div class="integration-head"><div class="integration-logo">I</div><span class="chip" style="font-size:9px">Add</span></div><div><div class="integration-name">Intercom</div><div class="integration-desc">Customer conversations &amp; support</div></div></div>
+      </div>
+    </div>
+  </div><!-- end page-integrations -->
+
+  <!-- ===== PAGE: REVENUE (sidebar) ===== -->
+  <div class="page" id="page-revenue">
+    <div class="page-header reveal">
+      <div>
+        <div class="breadcrumb"><span>Apex Capital</span><span class="sep">/</span><span class="current">Revenue</span></div>
+        <h1 class="page-title">Revenue <em>Breakdown</em></h1>
+        <p class="page-sub">Full revenue analysis by product line, plan tier, and region — updated every 30 seconds.</p>
+      </div>
+      <div class="header-actions">
+        <button class="btn" onclick="showToast('Revenue report exported','success')">Export</button>
+      </div>
+    </div>
+    <div class="kpi-row">
+      <div class="kpi"><div class="kpi-label"><span>MRR</span></div><div class="kpi-value">$4.82<span class="unit">M</span></div><div class="kpi-delta">▲ 14.3%</div></div>
+      <div class="kpi"><div class="kpi-label"><span>ARR Run-rate</span></div><div class="kpi-value">$57.8<span class="unit">M</span></div><div class="kpi-delta">▲ 12.1%</div></div>
+      <div class="kpi"><div class="kpi-label"><span>New MRR</span></div><div class="kpi-value">$841<span class="unit">K</span></div><div class="kpi-delta">▲ 18.4%</div></div>
+      <div class="kpi"><div class="kpi-label"><span>Churned MRR</span></div><div class="kpi-value">$148<span class="unit">K</span></div><div class="kpi-delta down">▲ 3.2%</div></div>
+    </div>
+    <div class="bento">
+      <div class="card col-6">
+        <div class="card-header"><div><div class="card-title">By Plan Tier</div></div></div>
+        <div style="display:flex;flex-direction:column;gap:14px">
+          <div style="display:flex;align-items:center;gap:14px"><div style="width:90px;font-size:13px;font-weight:500">Enterprise</div><div style="flex:1;height:8px;background:rgba(255,255,255,0.06);border-radius:4px;overflow:hidden"><div style="width:68%;height:100%;background:linear-gradient(90deg,var(--plasma),rgba(0,229,209,0.3));border-radius:4px"></div></div><div style="width:60px;text-align:right;font-family:'JetBrains Mono',monospace;font-size:12px">$3.28M</div></div>
+          <div style="display:flex;align-items:center;gap:14px"><div style="width:90px;font-size:13px;font-weight:500">Growth</div><div style="flex:1;height:8px;background:rgba(255,255,255,0.06);border-radius:4px;overflow:hidden"><div style="width:22%;height:100%;background:linear-gradient(90deg,var(--amber),rgba(255,181,71,0.3));border-radius:4px"></div></div><div style="width:60px;text-align:right;font-family:'JetBrains Mono',monospace;font-size:12px">$1.06M</div></div>
+          <div style="display:flex;align-items:center;gap:14px"><div style="width:90px;font-size:13px;font-weight:500">Starter</div><div style="flex:1;height:8px;background:rgba(255,255,255,0.06);border-radius:4px;overflow:hidden"><div style="width:10%;height:100%;background:linear-gradient(90deg,var(--violet),rgba(139,125,255,0.3));border-radius:4px"></div></div><div style="width:60px;text-align:right;font-family:'JetBrains Mono',monospace;font-size:12px">$480K</div></div>
+        </div>
+      </div>
+      <div class="card col-6">
+        <div class="card-header"><div><div class="card-title">By Region</div></div></div>
+        <div style="display:flex;flex-direction:column;gap:14px">
+          <div style="display:flex;align-items:center;gap:14px"><div style="width:90px;font-size:13px;font-weight:500">North America</div><div style="flex:1;height:8px;background:rgba(255,255,255,0.06);border-radius:4px;overflow:hidden"><div style="width:42%;height:100%;background:linear-gradient(90deg,var(--plasma),rgba(0,229,209,0.3));border-radius:4px"></div></div><div style="width:60px;text-align:right;font-family:'JetBrains Mono',monospace;font-size:12px">42.1%</div></div>
+          <div style="display:flex;align-items:center;gap:14px"><div style="width:90px;font-size:13px;font-weight:500">Europe</div><div style="flex:1;height:8px;background:rgba(255,255,255,0.06);border-radius:4px;overflow:hidden"><div style="width:28%;height:100%;background:linear-gradient(90deg,var(--amber),rgba(255,181,71,0.3));border-radius:4px"></div></div><div style="width:60px;text-align:right;font-family:'JetBrains Mono',monospace;font-size:12px">28.4%</div></div>
+          <div style="display:flex;align-items:center;gap:14px"><div style="width:90px;font-size:13px;font-weight:500">Asia-Pacific</div><div style="flex:1;height:8px;background:rgba(255,255,255,0.06);border-radius:4px;overflow:hidden"><div style="width:20%;height:100%;background:linear-gradient(90deg,var(--violet),rgba(139,125,255,0.3));border-radius:4px"></div></div><div style="width:60px;text-align:right;font-family:'JetBrains Mono',monospace;font-size:12px">19.7%</div></div>
+          <div style="display:flex;align-items:center;gap:14px"><div style="width:90px;font-size:13px;font-weight:500">Other</div><div style="flex:1;height:8px;background:rgba(255,255,255,0.06);border-radius:4px;overflow:hidden"><div style="width:10%;height:100%;background:linear-gradient(90deg,var(--rose),rgba(255,107,139,0.3));border-radius:4px"></div></div><div style="width:60px;text-align:right;font-family:'JetBrains Mono',monospace;font-size:12px">9.8%</div></div>
+        </div>
+      </div>
+    </div>
+  </div><!-- end page-revenue -->
+
+  <!-- ===== PAGE: FORECASTS ===== -->
+  <div class="page" id="page-forecasts">
+    <div class="page-header reveal">
+      <div>
+        <div class="breadcrumb"><span>Apex Capital</span><span class="sep">/</span><span class="current">Forecasts</span></div>
+        <h1 class="page-title">Revenue <em>Forecasts</em></h1>
+        <p class="page-sub">Pulse AI forecasting models updated every 30 seconds — 90-day window with confidence bands.</p>
+      </div>
+    </div>
+    <div class="bento">
+      <div class="card col-4">
+        <div class="card-header"><div><div class="card-title">MRR Forecast</div><div class="card-sub">End of April · 90% CI</div></div></div>
+        <div style="font-family:'Fraunces',serif;font-size:42px;font-weight:400;letter-spacing:-0.025em;margin-bottom:6px">$5.21M</div>
+        <div style="font-family:'JetBrains Mono',monospace;font-size:11px;color:var(--text-dim);margin-bottom:16px">Range: $4.94M – $5.48M</div>
+        <div style="display:flex;align-items:center;gap:10px;font-family:'JetBrains Mono',monospace;font-size:10px;color:var(--text-low)"><span>Confidence</span><div style="flex:1;height:4px;background:rgba(255,255,255,0.06);border-radius:2px;overflow:hidden"><div style="width:91%;height:100%;background:linear-gradient(90deg,var(--plasma),var(--violet));border-radius:2px"></div></div><span style="color:var(--plasma)">91%</span></div>
+        <div style="margin-top:14px;padding:10px;background:rgba(0,229,209,0.05);border:1px solid rgba(0,229,209,0.15);border-radius:8px;font-size:12px;color:var(--text-dim)">Beating plan by <strong style="color:var(--plasma)">+7.3%</strong> · on current trajectory</div>
+        <svg style="width:100%;height:80px;margin-top:16px" viewBox="0 0 300 80" fill="none"><path d="M0 60 C50 55 100 45 150 38 S220 28 300 15" stroke="#8b7dff" stroke-width="1" stroke-dasharray="3 3" opacity="0.5"/><path d="M0 68 C50 62 100 52 150 44 S220 34 300 20 L300 80 L0 80Z" fill="url(#ff1)" opacity="0.3"/><path d="M0 68 C50 62 100 52 150 44 S220 34 300 20" stroke="#00e5d1" stroke-width="2"/><defs><linearGradient id="ff1" x1="0" y1="0" x2="0" y2="1"><stop offset="0%" stop-color="#00e5d1" stop-opacity="0.4"/><stop offset="100%" stop-color="#00e5d1" stop-opacity="0"/></linearGradient></defs></svg>
+      </div>
+      <div class="card col-4">
+        <div class="card-header"><div><div class="card-title">Churn Forecast</div><div class="card-sub">30-day outlook</div></div></div>
+        <div style="font-family:'Fraunces',serif;font-size:42px;font-weight:400;letter-spacing:-0.025em;margin-bottom:6px;color:var(--amber)">3.1%</div>
+        <div style="font-family:'JetBrains Mono',monospace;font-size:11px;color:var(--text-dim);margin-bottom:16px">Range: 2.8% – 3.5% MRR churn</div>
+        <div style="display:flex;align-items:center;gap:10px;font-family:'JetBrains Mono',monospace;font-size:10px;color:var(--text-low)"><span>Confidence</span><div style="flex:1;height:4px;background:rgba(255,255,255,0.06);border-radius:2px;overflow:hidden"><div style="width:84%;height:100%;background:linear-gradient(90deg,var(--amber),rgba(255,181,71,0.4));border-radius:2px"></div></div><span style="color:var(--amber)">84%</span></div>
+        <div style="margin-top:14px;padding:10px;background:rgba(255,181,71,0.05);border:1px solid rgba(255,181,71,0.15);border-radius:8px;font-size:12px;color:var(--text-dim)">SMB segment elevated — <strong style="color:var(--amber)">watch cohort D</strong></div>
+        <svg style="width:100%;height:80px;margin-top:16px" viewBox="0 0 300 80" fill="none"><path d="M0 30 C50 32 100 35 150 40 S220 44 300 42" stroke="#ffb547" stroke-width="2"/><path d="M0 30 C50 32 100 35 150 40 S220 44 300 42 L300 80 L0 80Z" fill="rgba(255,181,71,0.1)"/></svg>
+      </div>
+      <div class="card col-4">
+        <div class="card-header"><div><div class="card-title">Net New ARR</div><div class="card-sub">Q2 projection</div></div></div>
+        <div style="font-family:'Fraunces',serif;font-size:42px;font-weight:400;letter-spacing:-0.025em;margin-bottom:6px">$8.4M</div>
+        <div style="font-family:'JetBrains Mono',monospace;font-size:11px;color:var(--text-dim);margin-bottom:16px">Range: $7.6M – $9.2M net new ARR</div>
+        <div style="display:flex;align-items:center;gap:10px;font-family:'JetBrains Mono',monospace;font-size:10px;color:var(--text-low)"><span>Confidence</span><div style="flex:1;height:4px;background:rgba(255,255,255,0.06);border-radius:2px;overflow:hidden"><div style="width:88%;height:100%;background:linear-gradient(90deg,var(--violet),rgba(139,125,255,0.4));border-radius:2px"></div></div><span style="color:var(--violet)">88%</span></div>
+        <div style="margin-top:14px;padding:10px;background:rgba(139,125,255,0.05);border:1px solid rgba(139,125,255,0.15);border-radius:8px;font-size:12px;color:var(--text-dim)">EMEA pipeline contributing <strong style="color:var(--violet)">3.4× more</strong> than last Q</div>
+        <svg style="width:100%;height:80px;margin-top:16px" viewBox="0 0 300 80" fill="none"><path d="M0 70 C50 60 100 50 150 38 S220 20 300 8" stroke="#8b7dff" stroke-width="2"/><path d="M0 70 C50 60 100 50 150 38 S220 20 300 8 L300 80 L0 80Z" fill="rgba(139,125,255,0.1)"/></svg>
+      </div>
+    </div>
+  </div><!-- end page-forecasts -->
+
+  <!-- ===== PAGE: ANOMALIES ===== -->
+  <div class="page" id="page-anomalies">
+    <div class="page-header reveal">
+      <div>
+        <div class="breadcrumb"><span>Apex Capital</span><span class="sep">/</span><span class="current">Anomalies</span></div>
+        <h1 class="page-title">Detected <em>Anomalies</em></h1>
+        <p class="page-sub">3 active anomalies · Pulse AI monitoring 247 streams across all environments.</p>
+      </div>
+      <div class="header-actions">
+        <button class="btn" onclick="showToast('Anomaly rules updated','success')">Configure Rules</button>
+        <button class="btn btn-primary" onclick="showToast('All anomalies acknowledged','info')">Acknowledge All</button>
+      </div>
+    </div>
+    <div class="kpi-row">
+      <div class="kpi"><div class="kpi-label"><span>Active</span></div><div class="kpi-value" style="color:var(--rose)">3</div><div class="kpi-delta down">2 critical</div></div>
+      <div class="kpi"><div class="kpi-label"><span>Resolved · 24h</span></div><div class="kpi-value">12</div><div class="kpi-delta">avg 4m TTR</div></div>
+      <div class="kpi"><div class="kpi-label"><span>Avg Confidence</span></div><div class="kpi-value">89<span class="unit">%</span></div><div class="kpi-delta">▲ 3.1 pts</div></div>
+      <div class="kpi"><div class="kpi-label"><span>MTTA</span><span>MIN</span></div><div class="kpi-value">2.4<span class="unit">m</span></div><div class="kpi-delta">▼ 0.8m improved</div></div>
+    </div>
+    <div class="card">
+      <div class="card-header"><div><div class="card-title">Active Anomalies</div><div class="card-sub">Sorted by severity</div></div><div class="card-actions"><span class="chip active">Active</span><span class="chip">Resolved</span><span class="chip">All</span></div></div>
+      <div class="anomaly-list">
+        <div class="anomaly-row" onclick="showToast('Opening checkout-svc anomaly detail…','info')">
+          <div class="anomaly-severity high"></div>
+          <div class="anomaly-info">
+            <div class="anomaly-title">Checkout latency spike · EU-West-2</div>
+            <div class="anomaly-desc">p95 latency drifted +18ms over the last 2 hours. Likely cause: cache eviction spike on eu-west-2-cache-1. 2 related incidents linked.</div>
+            <div class="anomaly-meta"><span>conf 88%</span><span>eu-west-2</span><span>checkout-svc</span><span>2 incidents</span></div>
+          </div>
+          <div style="flex-shrink:0;display:flex;flex-direction:column;align-items:flex-end;gap:8px"><span class="badge-status error">Critical</span><span style="font-family:'JetBrains Mono',monospace;font-size:10px;color:var(--text-low)">2h ago</span><button class="btn" style="padding:5px 10px;font-size:11px" onclick="event.stopPropagation();showToast('Anomaly resolved','success')">Resolve</button></div>
+        </div>
+        <div class="anomaly-row" onclick="showToast('Opening SMB churn anomaly detail…','info')">
+          <div class="anomaly-severity high"></div>
+          <div class="anomaly-info">
+            <div class="anomaly-title">Elevated churn signal · SMB Cohort B</div>
+            <div class="anomaly-desc">Churn probability for SMB Cohort B elevated by 2.4 standard deviations. 47 accounts flagged as high-risk. Intervention recommended.</div>
+            <div class="anomaly-meta"><span>conf 91%</span><span>pulse-ai</span><span>cohort-B</span><span>47 accounts</span></div>
+          </div>
+          <div style="flex-shrink:0;display:flex;flex-direction:column;align-items:flex-end;gap:8px"><span class="badge-status error">Critical</span><span style="font-family:'JetBrains Mono',monospace;font-size:10px;color:var(--text-low)">4h ago</span><button class="btn" style="padding:5px 10px;font-size:11px" onclick="event.stopPropagation();showToast('Anomaly resolved','success')">Resolve</button></div>
+        </div>
+        <div class="anomaly-row" onclick="showToast('Opening ingest-worker anomaly detail…','info')">
+          <div class="anomaly-severity med"></div>
+          <div class="anomaly-info">
+            <div class="anomaly-title">Queue depth elevated · ingest-worker</div>
+            <div class="anomaly-desc">Message queue on ingest-worker us-east-1 reached 12k depth. Processing lag increasing. No data loss detected. Auto-scaling triggered.</div>
+            <div class="anomaly-meta"><span>conf 79%</span><span>us-east-1</span><span>ingest-worker</span><span>auto-scaling</span></div>
+          </div>
+          <div style="flex-shrink:0;display:flex;flex-direction:column;align-items:flex-end;gap:8px"><span class="badge-status warn">Warning</span><span style="font-family:'JetBrains Mono',monospace;font-size:10px;color:var(--text-low)">8m ago</span><button class="btn" style="padding:5px 10px;font-size:11px" onclick="event.stopPropagation();showToast('Anomaly acknowledged','info')">Ack</button></div>
+        </div>
+      </div>
+    </div>
+  </div><!-- end page-anomalies -->
+
+  <!-- ===== PAGE: PULSE AI ===== -->
+  <div class="page" id="page-pulse-ai">
+    <div class="page-header reveal">
+      <div>
+        <div class="breadcrumb"><span>Apex Capital</span><span class="sep">/</span><span class="current">Pulse AI</span></div>
+        <h1 class="page-title">Pulse <em>AI</em></h1>
+        <p class="page-sub">Ask anything about your business data — insights synthesised from 247 live streams in real time.</p>
+      </div>
+      <div class="header-actions">
+        <button class="btn" onclick="showToast('Chat history cleared','info')">Clear History</button>
+      </div>
+    </div>
+    <div class="bento">
+      <div class="card col-8">
+        <div class="chat-container">
+          <div class="chat-messages" id="chatMessages">
+            <div class="chat-bubble ai"><div class="sender">Pulse AI · just now</div>Hello! I'm Pulse AI — I have real-time access to all your business streams. Ask me anything: revenue trends, anomaly explanations, cohort health, or forecasts. What would you like to explore today?</div>
+            <div class="chat-bubble user"><div class="sender">You · 2m ago</div>Why is the checkout latency elevated on EU-West-2?</div>
+            <div class="chat-bubble ai"><div class="sender">Pulse AI · 1m ago</div>I've traced the checkout-svc latency spike on <strong>EU-West-2</strong> to a cache eviction event that began ~2h ago at 12:24 UTC. The eu-west-2-cache-1 node experienced an 84% eviction rate — 3× above normal — causing cold reads to fall through to the database layer.<br><br>The p95 latency rose from 82ms → 142ms as a result. I've flagged 2 linked incidents and notified the on-call team. Current ETA for self-resolution: <strong style="color:var(--plasma)">~18 minutes</strong> assuming cache warmup continues at current rate.</div>
+            <div class="chat-bubble user"><div class="sender">You · 30s ago</div>What's our MRR forecast for end of April?</div>
+            <div class="chat-bubble ai" id="lastAiBubble"><div class="sender">Pulse AI · just now</div>Based on current trajectory across 247 streams, my model projects MRR to close April at <strong style="color:var(--plasma)">$5.21M</strong> — beating your plan of $4.86M by <strong>+7.3%</strong>.<br><br>Key drivers: EMEA enterprise expansion (+$340K above plan), product-led growth signups accelerating in APAC. 90% confidence interval: <strong>$4.94M – $5.48M</strong>.</div>
+          </div>
+          <div class="chat-input-row">
+            <input class="chat-input" id="chatInput" placeholder="Ask Pulse anything about your data…" />
+            <button class="btn btn-primary" id="chatSend" style="padding:10px 16px">
+              <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4"><line x1="22" y1="2" x2="11" y2="13"/><polygon points="22 2 15 22 11 13 2 9 22 2"/></svg>
+              Send
+            </button>
+          </div>
+        </div>
+      </div>
+      <div class="card col-4">
+        <div class="card-header"><div><div class="card-title">Suggested Questions</div></div></div>
+        <div style="display:flex;flex-direction:column;gap:8px">
+          <div class="insight" style="cursor:pointer" onclick="sendChat('What cohorts are at highest churn risk right now?')"><div class="insight-tag">COHORTS</div><div class="insight-text" style="font-size:12px">What cohorts are at highest churn risk right now?</div></div>
+          <div class="insight amber" style="cursor:pointer" onclick="sendChat('Explain the ingest-worker queue spike.')"><div class="insight-tag">ANOMALY</div><div class="insight-text" style="font-size:12px">Explain the ingest-worker queue spike.</div></div>
+          <div class="insight violet" style="cursor:pointer" onclick="sendChat('How is EMEA performing vs plan this quarter?')"><div class="insight-tag">REVENUE</div><div class="insight-text" style="font-size:12px">How is EMEA performing vs plan this quarter?</div></div>
+          <div class="insight" style="cursor:pointer" onclick="sendChat('Which accounts are most likely to expand in the next 30 days?')"><div class="insight-tag">EXPANSION</div><div class="insight-text" style="font-size:12px">Which accounts are most likely to expand in the next 30 days?</div></div>
+        </div>
+      </div>
+    </div>
+  </div><!-- end page-pulse-ai -->
+
+  </main>
+</div>
+
+<!-- ===== SEARCH MODAL ===== -->
+<div class="modal-overlay" id="searchOverlay">
+  <div class="search-modal">
+    <div class="search-input-wrap">
+      <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" style="color:var(--text-dim)"><circle cx="11" cy="11" r="7"/><path d="m21 21-4.3-4.3"/></svg>
+      <input id="searchInput" placeholder="Search metrics, pages, queries…" autocomplete="off"/>
+      <kbd>ESC</kbd>
+    </div>
+    <div class="search-results" id="searchResults"></div>
+    <div class="search-footer"><span><kbd>↑↓</kbd> Navigate</span><span><kbd>↵</kbd> Open</span><span><kbd>ESC</kbd> Close</span></div>
+  </div>
+</div>
+
+<!-- ===== NEW REPORT MODAL ===== -->
+<div class="modal-overlay" id="reportOverlay">
+  <div class="modal">
+    <div class="modal-close" onclick="closeModal('reportOverlay')">✕</div>
+    <div class="modal-title">New Report</div>
+    <div class="modal-sub">Configure a new scheduled or on-demand report.</div>
+    <div class="form-group"><label class="form-label">Report Name</label><input class="form-input" placeholder="e.g. Weekly Revenue Summary"/></div>
+    <div class="form-row">
+      <div class="form-group"><label class="form-label">Type</label><select class="form-select"><option>Dashboard</option><option>Analytics</option><option>PDF Export</option><option>Alert</option></select></div>
+      <div class="form-group"><label class="form-label">Schedule</label><select class="form-select"><option>Daily</option><option>Weekly</option><option>Monthly</option><option>On demand</option></select></div>
+    </div>
+    <div class="form-group"><label class="form-label">Recipients (email)</label><input class="form-input" placeholder="team@company.com, ceo@company.com"/></div>
+    <div class="modal-actions">
+      <button class="btn" onclick="closeModal('reportOverlay')">Cancel</button>
+      <button class="btn btn-primary" onclick="closeModal('reportOverlay');showToast('Report created and scheduled','success')">Create Report</button>
+    </div>
+  </div>
+</div>
+
+<!-- ===== TOAST CONTAINER ===== -->
+<div class="toast-container" id="toastContainer"></div>
+
+<script>
+  // ===== HEATMAP =====
+  const heatmap = document.getElementById('heatmap');
+  const days = ['MON','TUE','WED','THU','FRI','SAT','SUN'];
+  function intensity(day, hour) {
+    let base = 0;
+    if (hour < 6) base = 0.05 + Math.random()*0.1;
+    else if (hour < 9) base = 0.15 + Math.random()*0.15;
+    else if (hour < 12) base = 0.4 + Math.random()*0.2;
+    else if (hour < 17) base = 0.65 + Math.random()*0.25;
+    else if (hour < 21) base = 0.45 + Math.random()*0.2;
+    else base = 0.15 + Math.random()*0.15;
+    if (day === 5 || day === 6) base *= 0.55;
+    if (day === 1 && hour === 14) base = 1;
+    return Math.min(1, base);
+  }
+  function colorFor(v) {
+    if (v < 0.15) return 'rgba(0,229,209,0.05)';
+    if (v < 0.35) return 'rgba(0,229,209,0.18)';
+    if (v < 0.55) return 'rgba(0,229,209,0.35)';
+    if (v < 0.78) return 'rgba(0,229,209,0.6)';
+    return 'rgba(0,229,209,0.9)';
+  }
+  if (heatmap) {
+    days.forEach((d, di) => {
+      const label = document.createElement('div');
+      label.className = 'heat-label';
+      label.textContent = d;
+      heatmap.appendChild(label);
+      for (let h = 0; h < 24; h++) {
+        const cell = document.createElement('div');
+        cell.className = 'heat-cell';
+        const v = intensity(di, h);
+        cell.style.background = colorFor(v);
+        cell.title = `${d} ${String(h).padStart(2,'0')}:00 — ${Math.round(v*100)}%`;
+        heatmap.appendChild(cell);
+      }
+    });
+  }
+
+  // ===== CLOCK =====
+  function pad(n) { return String(n).padStart(2,'0'); }
+  function updateClock() {
+    const now = new Date();
+    const u = now.toISOString().substring(11, 19);
+    document.querySelectorAll('.live-badge').forEach(b => {
+      if (b.textContent.includes('UTC')) b.innerHTML = '<div class="dot"></div> LIVE · UTC ' + u;
+    });
+  }
+  setInterval(updateClock, 1000);
+
+  // ===== LIVE STREAM TICKER =====
+  const streamMessages = [
+    { tag: 'DEAL', tagClass: '', msg: 'New subscription · Cobalt Systems', src: 'stripe', val: '+$8,900', type: 'deal' },
+    { tag: 'USER', tagClass: '', msg: 'PLG signup · referral channel', src: 'organic', val: 'cohort-E', type: 'user' },
+    { tag: 'SYS',  tagClass: '', msg: 'Forecast updated · revenue model', src: 'pulse-ai', val: 'v2.4.2', type: 'sys' },
+    { tag: 'DEAL', tagClass: '', msg: 'Renewal · Aperture Labs', src: 'stripe', val: '+$31,200', type: 'deal' },
+    { tag: 'SLA',  tagClass: 'warn', msg: 'Queue depth elevated · ingest-worker', src: 'us-east-1', val: '12k msgs', type: 'sla' },
+    { tag: 'ALERT',tagClass: 'err',  msg: 'Anomaly · checkout latency p95', src: 'pulse-ai', val: 'conf 87%', type: 'alert' },
+    { tag: 'DEAL', tagClass: '', msg: 'Enterprise expansion · Vespera Inc.', src: 'salesforce', val: '+$94,000', type: 'deal' },
+    { tag: 'USER', tagClass: '', msg: 'Onboarding complete · Nexus Corp', src: 'internal', val: 'tier-2', type: 'user' },
+  ];
+
+  function addStreamRow(containerId, m, maxRows) {
+    const stream = document.getElementById(containerId);
+    if (!stream) return;
+    const now = new Date();
+    const t = `${pad(now.getUTCHours())}:${pad(now.getUTCMinutes())}:${pad(now.getUTCSeconds())}`;
+    const row = document.createElement('div');
+    row.className = 'stream-row';
+    row.dataset.type = m.type || '';
+    row.style.opacity = '0';
+    row.style.transition = 'opacity 0.4s';
+    row.innerHTML = `<span class="stream-time">${t}</span><span class="stream-msg"><span class="tag ${m.tagClass}">${m.tag}</span>${m.msg}</span><span class="stream-source">${m.src}</span><span class="stream-value">${m.val}</span>`;
+    stream.insertBefore(row, stream.firstChild);
+    requestAnimationFrame(() => row.style.opacity = '1');
+    if (stream.children.length > maxRows) stream.removeChild(stream.lastChild);
+    applyStreamFilter();
+  }
+
+  function tick() {
+    const m = streamMessages[Math.floor(Math.random() * streamMessages.length)];
+    addStreamRow('stream', m, 8);
+    addStreamRow('stream-full', m, 30);
+  }
+  setInterval(tick, 4500);
+
+  // ===== SPA ROUTER =====
+  function navigate(page) {
+    document.querySelectorAll('.page').forEach(p => p.classList.remove('active'));
+    const target = document.getElementById('page-' + page);
+    if (target) target.classList.add('active');
+
+    document.querySelectorAll('.nav a').forEach(a => a.classList.toggle('active', a.dataset.page === page));
+    document.querySelectorAll('.sidebar-item').forEach(item => item.classList.toggle('active', item.dataset.page === page));
+  }
+
+  document.querySelectorAll('.nav a[data-page]').forEach(a => {
+    a.addEventListener('click', e => { e.preventDefault(); navigate(a.dataset.page); });
+  });
+  document.querySelectorAll('.sidebar-item[data-page]').forEach(item => {
+    item.addEventListener('click', () => navigate(item.dataset.page));
+  });
+
+  // ===== CHIP GROUPS (radio toggle) =====
+  document.addEventListener('click', e => {
+    const chip = e.target.closest('.chip');
+    if (!chip) return;
+    const group = chip.dataset.group;
+    if (group) {
+      chip.closest('.card-actions, .card, .page')
+        .querySelectorAll(`.chip[data-group="${group}"]`)
+        .forEach(c => c.classList.remove('active'));
+      chip.classList.add('active');
+    } else {
+      const parent = chip.closest('.card-actions');
+      if (parent) {
+        parent.querySelectorAll('.chip').forEach(c => c.classList.remove('active'));
+        chip.classList.add('active');
+      }
+    }
+  });
+
+  // ===== STREAM FILTER =====
+  let currentStreamFilter = 'all';
+  document.getElementById('streamFilterChips')?.addEventListener('click', e => {
+    const chip = e.target.closest('.chip');
+    if (!chip) return;
+    currentStreamFilter = chip.dataset.filter || 'all';
+    applyStreamFilter();
+  });
+  function applyStreamFilter() {
+    document.querySelectorAll('#stream-full .stream-row').forEach(row => {
+      const type = row.dataset.type || '';
+      row.style.display = (currentStreamFilter === 'all' || type === currentStreamFilter) ? '' : 'none';
+    });
+  }
+
+  // ===== TIME RANGE DROPDOWN =====
+  const rangeBtn = document.getElementById('rangeBtn');
+  const rangeMenu = document.getElementById('rangeMenu');
+  rangeBtn?.addEventListener('click', e => { e.stopPropagation(); rangeMenu.classList.toggle('open'); });
+  rangeMenu?.querySelectorAll('.dropdown-item').forEach(item => {
+    item.addEventListener('click', () => {
+      rangeMenu.querySelectorAll('.dropdown-item').forEach(i => i.classList.remove('active'));
+      item.classList.add('active');
+      const svgEl = rangeBtn.querySelector('svg');
+      const textNode = Array.from(rangeBtn.childNodes).find(n => n.nodeType === 3 && n.textContent.trim());
+      if (textNode) textNode.textContent = ' ' + item.textContent;
+      rangeMenu.classList.remove('open');
+      showToast(`Range set to: ${item.textContent}`, 'success');
+    });
+  });
+
+  // ===== NEW REPORT MODAL =====
+  document.getElementById('newReportBtn')?.addEventListener('click', () => openModal('reportOverlay'));
+  document.getElementById('newReportBtn2')?.addEventListener('click', () => openModal('reportOverlay'));
+
+  function openModal(id) { document.getElementById(id).classList.add('open'); }
+  function closeModal(id) { document.getElementById(id).classList.remove('open'); }
+
+  document.querySelectorAll('.modal-overlay').forEach(overlay => {
+    overlay.addEventListener('click', e => { if (e.target === overlay) overlay.classList.remove('open'); });
+  });
+
+  // ===== SEARCH =====
+  const searchItems = [
+    { icon: '▤', label: 'Overview', sub: 'Dashboard · live', page: 'overview' },
+    { icon: '⟳', label: 'Event Streams', sub: 'Live production events', page: 'streams' },
+    { icon: '◉', label: 'Cohorts', sub: '12 active cohorts', page: 'cohorts' },
+    { icon: '⊕', label: 'Intelligence Models', sub: '8 active ML models', page: 'models' },
+    { icon: '☰', label: 'Reports', sub: '12 reports · 8 scheduled', page: 'reports' },
+    { icon: '⌘', label: 'Integrations', sub: '6 connected sources', page: 'integrations' },
+    { icon: '$', label: 'Revenue Breakdown', sub: 'MRR · ARR · by tier', page: 'revenue' },
+    { icon: '◈', label: 'Forecasts', sub: 'MRR · Churn · Net ARR', page: 'forecasts' },
+    { icon: '⚠', label: 'Anomalies', sub: '3 active anomalies', page: 'anomalies' },
+    { icon: '✦', label: 'Pulse AI', sub: 'Ask your data anything', page: 'pulse-ai' },
+  ];
+
+  function renderSearch(query) {
+    const results = document.getElementById('searchResults');
+    const q = query.toLowerCase();
+    const filtered = q ? searchItems.filter(i => i.label.toLowerCase().includes(q) || i.sub.toLowerCase().includes(q)) : searchItems;
+    results.innerHTML = filtered.map(item => `
+      <div class="search-result-item" data-page="${item.page}">
+        <div class="search-result-icon">${item.icon}</div>
+        <div><div class="search-result-label">${item.label}</div><div class="search-result-sub">${item.sub}</div></div>
+      </div>`).join('') || '<div style="padding:20px;text-align:center;color:var(--text-low);font-size:13px">No results found</div>';
+
+    results.querySelectorAll('.search-result-item').forEach(el => {
+      el.addEventListener('click', () => {
+        closeModal('searchOverlay');
+        navigate(el.dataset.page);
+      });
+    });
+  }
+
+  document.getElementById('searchBar')?.addEventListener('click', () => {
+    openModal('searchOverlay');
+    setTimeout(() => { document.getElementById('searchInput')?.focus(); renderSearch(''); }, 50);
+  });
+
+  document.getElementById('searchInput')?.addEventListener('input', e => renderSearch(e.target.value));
+
+  document.addEventListener('keydown', e => {
+    if ((e.metaKey || e.ctrlKey) && e.key === 'k') {
+      e.preventDefault();
+      openModal('searchOverlay');
+      setTimeout(() => { document.getElementById('searchInput').focus(); renderSearch(''); }, 50);
+    }
+    if (e.key === 'Escape') {
+      document.querySelectorAll('.modal-overlay.open').forEach(m => m.classList.remove('open'));
+      document.querySelectorAll('.dropdown-menu.open, .notif-panel.open').forEach(d => d.classList.remove('open'));
+    }
+  });
+
+  // ===== NOTIFICATIONS =====
+  document.getElementById('notifBtn')?.addEventListener('click', e => {
+    e.stopPropagation();
+    document.getElementById('notifPanel').classList.toggle('open');
+    document.getElementById('notifBtn').querySelector('.dot')?.remove();
+  });
+
+  // ===== SETTINGS =====
+  document.getElementById('settingsBtn')?.addEventListener('click', () => showToast('Settings panel coming soon', 'info'));
+
+  // ===== ANOMALY FILTER =====
+  document.querySelectorAll('#page-anomalies .card-actions .chip').forEach(chip => {
+    chip.addEventListener('click', () => {
+      const filter = chip.textContent.trim().toLowerCase();
+      document.querySelectorAll('.anomaly-row').forEach(row => {
+        const badge = row.querySelector('.badge-status');
+        if (!badge) return;
+        if (filter === 'all') { row.style.display = ''; return; }
+        if (filter === 'active') { row.style.display = badge.classList.contains('error') || badge.classList.contains('warn') ? '' : 'none'; }
+        if (filter === 'resolved') { row.style.display = badge.classList.contains('idle') ? '' : 'none'; }
+      });
+    });
+  });
+
+  // ===== CLOSE DROPDOWNS ON OUTSIDE CLICK =====
+  document.addEventListener('click', () => {
+    rangeMenu?.classList.remove('open');
+    document.getElementById('notifPanel')?.classList.remove('open');
+  });
+
+  // ===== INSIGHT CLICK =====
+  document.querySelectorAll('.insight').forEach(ins => {
+    ins.addEventListener('click', () => {
+      const tag = ins.querySelector('.insight-tag')?.textContent || 'Insight';
+      showToast(`Opening detail: ${tag.trim()}`, 'info');
+    });
+  });
+
+  // ===== FUNNEL STEP CLICK =====
+  document.querySelectorAll('.funnel-step').forEach(step => {
+    step.addEventListener('click', () => {
+      const name = step.querySelector('.funnel-name')?.textContent || 'Step';
+      showToast(`Drilling into: ${name}`, 'info');
+    });
+  });
+
+  // ===== KPI CLICK =====
+  document.querySelectorAll('.kpi').forEach(kpi => {
+    kpi.addEventListener('click', () => {
+      const label = kpi.querySelector('.kpi-label span')?.textContent || 'Metric';
+      showToast(`Opening detail for: ${label}`, 'info');
+    });
+  });
+
+  // ===== CHAT (Pulse AI) =====
+  const chatResponses = [
+    'Analysing your streams now… Based on current data, I can see a clear pattern forming. Let me break this down with specific numbers from your live feeds.',
+    'Great question. Looking at the last 24 hours across all 247 streams, here\'s what stands out: the signal is statistically significant at p < 0.01 with 91% confidence.',
+    'I\'ve cross-referenced this against your historical baseline. The current trajectory is <strong style="color:var(--plasma)">14.3% above</strong> the 30-day moving average — a strong positive signal.',
+    'Interesting pattern. I\'m detecting a correlation between EMEA expansion deals and this metric. The relationship has strengthened over the last 7 days.',
+    'Based on your pipeline data and current conversion rates, my model projects this will resolve within the next <strong style="color:var(--plasma)">2–4 hours</strong> without intervention.',
+  ];
+
+  function sendChat(message) {
+    const input = document.getElementById('chatInput');
+    const messages = document.getElementById('chatMessages');
+    const text = message || input?.value?.trim();
+    if (!text) return;
+    if (input) input.value = '';
+
+    const now = new Date();
+    const timeStr = `${pad(now.getUTCHours())}:${pad(now.getUTCMinutes())} UTC`;
+
+    const userBubble = document.createElement('div');
+    userBubble.className = 'chat-bubble user';
+    userBubble.innerHTML = `<div class="sender">You · just now</div>${text}`;
+    messages.appendChild(userBubble);
+
+    const typingBubble = document.createElement('div');
+    typingBubble.className = 'chat-bubble ai';
+    typingBubble.innerHTML = '<div class="sender">Pulse AI</div><span style="color:var(--text-low)">Thinking…</span>';
+    messages.appendChild(typingBubble);
+    messages.scrollTop = messages.scrollHeight;
+
+    setTimeout(() => {
+      const reply = chatResponses[Math.floor(Math.random() * chatResponses.length)];
+      typingBubble.innerHTML = `<div class="sender">Pulse AI · ${timeStr}</div>${reply}`;
+      messages.scrollTop = messages.scrollHeight;
+    }, 1200);
+  }
+
+  document.getElementById('chatSend')?.addEventListener('click', () => sendChat());
+  document.getElementById('chatInput')?.addEventListener('keydown', e => { if (e.key === 'Enter') sendChat(); });
+
+  // ===== TOAST =====
+  function showToast(msg, type = 'info') {
+    const icons = { success: '✓', warn: '⚠', error: '✕', info: '→' };
+    const container = document.getElementById('toastContainer');
+    const toast = document.createElement('div');
+    toast.className = `toast ${type}`;
+    toast.innerHTML = `<div class="toast-icon">${icons[type] || '→'}</div><div class="toast-msg">${msg}</div>`;
+    container.appendChild(toast);
+    requestAnimationFrame(() => { requestAnimationFrame(() => toast.classList.add('show')); });
+    setTimeout(() => {
+      toast.classList.remove('show');
+      setTimeout(() => toast.remove(), 400);
+    }, 3000);
+  }
+</script>
+
+</body>
+</html>
